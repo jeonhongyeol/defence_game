@@ -123,7 +123,6 @@ namespace AstralGuardians.Gameplay
 
         private void DrawHomeNavigation(BattleLayout hud, int unlocked)
         {
-            float center = hud.Width * .5f;
             var region = new Rect(41f, hud.Height - 48f, 119f, 33f);
             Image(region, "CampaignPlaque", Color.white, ScaleMode.StretchToFill);
             Label(Inset(region, 4f), Campaign.Chapters[_chapter], _center, Cream);
@@ -133,17 +132,7 @@ namespace AstralGuardians.Gameplay
                 WorldButton(new Rect(region.xMax, region.y, 29f, region.height), ">"))
                 OpenRegion(_chapter + 1);
 
-            var nav = new Rect(center - 135f, hud.Height - 64f, 270f, 61f);
-            Image(nav, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
-            if (HomeTab(new Rect(nav.x + 5f, nav.y + 4f, 83f, 51f), "HEROES", CurrentHeroArt(), true))
-            {
-                _summonPage = SummonPage.Roster;
-                _worldPanel = WorldPanel.Summon;
-            }
-            if (HomeTab(new Rect(nav.x + 94f, nav.y + 4f, 83f, 51f), "TOWERS", "Cannon", false))
-                _worldPanel = WorldPanel.Towers;
-            if (HomeTab(new Rect(nav.x + 183f, nav.y + 4f, 83f, 51f), "SHOP", "QuestChest", false))
-                _worldPanel = WorldPanel.Shop;
+            DrawArmoryTabs(hud, hud.Height - 60f);
 
             if (WorldButton(new Rect(hud.Width - 174f, hud.Height - 63f, 160f, 51f), "PLAY", true, style: _title))
             {
@@ -156,11 +145,36 @@ namespace AstralGuardians.Gameplay
             }
         }
 
+        private void DrawArmoryTabs(BattleLayout hud, float y)
+        {
+            var nav = new Rect(hud.Width * .5f - 135f, y - 3f, 270f, 51f);
+            Image(nav, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
+            bool heroes = _worldPanel != WorldPanel.Towers && _worldPanel != WorldPanel.Shop;
+            if (HomeTab(new Rect(nav.x + 5f, y, 83f, 43f), "HEROES", "HeroCrest", heroes))
+            {
+                _rosterHero = (int)_armory.SelectedHero;
+                _summonPage = SummonPage.Roster;
+                _armoryMessage = null;
+                _worldPanel = WorldPanel.Summon;
+            }
+            if (HomeTab(new Rect(nav.x + 94f, y, 83f, 43f), "TOWERS", "Cannon", _worldPanel == WorldPanel.Towers))
+            {
+                _armoryMessage = null;
+                _worldPanel = WorldPanel.Towers;
+            }
+            if (HomeTab(new Rect(nav.x + 183f, y, 83f, 43f), "SHOP", "QuestChest", _worldPanel == WorldPanel.Shop))
+            {
+                _armoryMessage = null;
+                _worldPanel = WorldPanel.Shop;
+            }
+        }
+
         private bool HomeTab(Rect rect, string caption, string art, bool gold)
         {
             Image(rect, gold ? "GoldButton" : "BlueButton", Color.white, ScaleMode.StretchToFill);
-            Image(new Rect(rect.center.x - 12.5f, rect.y - 9f, 25f, 25f), art, Color.white);
-            Label(rect, caption, _center, gold ? Ink : Cream);
+            Image(new Rect(rect.center.x - 17f, rect.y - 14f, 34f, 34f), art, Color.white);
+            var name = new Rect(rect.x, rect.y + 16f, rect.width, 21f);
+            Label(name, caption, _center, gold ? Ink : Cream);
             return Hit(rect, true);
         }
 
@@ -356,11 +370,11 @@ namespace AstralGuardians.Gameplay
                 "Glow", new Color(tone.r, tone.g, tone.b, .72f), ScaleMode.StretchToFill);
         }
 
-        private bool WorldButton(Rect rect, string text, bool gold = false, bool enabled = true, GUIStyle style = null)
+        private bool WorldButton(Rect rect, string text, bool gold = false, bool enabled = true, GUIStyle style = null, string art = null)
         {
-            Image(rect, gold ? "GoldButton" : "BlueButton", enabled ? Color.white : new Color(.54f, .58f, .61f),
+            Image(rect, art ?? (gold ? "ActionGold" : "ActionBlue"), enabled ? Color.white : new Color(.54f, .58f, .61f),
                 ScaleMode.StretchToFill);
-            Label(rect, text, style ?? _center, gold && enabled ? new Color(.26f, .12f, .04f) : Cream);
+            Label(rect, text, style ?? _center, gold && enabled && art == null ? new Color(.26f, .12f, .04f) : Cream);
             return Hit(rect, enabled);
         }
     }

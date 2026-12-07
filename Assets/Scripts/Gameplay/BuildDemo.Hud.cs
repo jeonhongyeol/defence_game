@@ -390,41 +390,48 @@ namespace AstralGuardians.Gameplay
         private void DrawVictory(BattleLayout hud)
         {
             float x = hud.Width * .5f;
-            float y = Mathf.Max(5f, (hud.Height - 420f) * .5f);
+            float y = Mathf.Max(4f, (hud.Height - 426f) * .5f);
             float elapsed = Time.unscaledTime - _victoryAt;
             bool next = _stageIndex + 1 < Campaign.Stages.Length;
-            var frame = new Rect(x - 189f, y + 159f, 378f, 202f);
+            var frame = new Rect(x - 195f, y + 208f, 390f, 157f);
             if (!_armory.LowEffects)
             {
-                Image(new Rect(x - 312f, y + 3f, 624f, 383f), "Glow",
-                    new Color(1f, .70f, .24f, .86f), ScaleMode.StretchToFill);
+                Image(new Rect(x - 345f, y - 14f, 690f, 412f), "Glow",
+                    new Color(1f, .72f, .23f, .91f), ScaleMode.StretchToFill);
                 DrawVictorySparks(x, y, elapsed);
             }
 
+            TitlePlaque(new Rect(x - 233f, y + 9f, 466f, 71f), next ? "STAGE CLEAR" : "CAMPAIGN CLEAR", "ClearBanner");
             for (int i = 0; i < 3; i++)
             {
-                float size = i == 1 ? 78f : 59f;
+                float size = i == 1 ? 85f : 67f;
                 float entrance = Mathf.SmoothStep(.35f, 1f, Mathf.Clamp01((elapsed - i * .12f) / .30f));
                 size *= entrance;
-                float cx = x + (i - 1) * 73f;
-                float cy = y + (i == 1 ? 49f : 66f);
-                Image(new Rect(cx - size * .5f, cy - size * .5f, size, size), "GoldStar",
-                    i < _starsEarned ? Color.white : new Color(.34f, .37f, .42f, .84f));
+                float cx = x + (i - 1) * 77f;
+                float cy = y + (i == 1 ? 113f : 128f);
+                Image(new Rect(cx - size * .5f, cy - size * .5f, size, size), "ClearStar",
+                    i < _starsEarned ? Color.white : new Color(.33f, .37f, .43f, .84f));
             }
 
-            TitlePlaque(new Rect(x - 185f, y + 91f, 370f, 65f), next ? "STAGE CLEAR" : "CAMPAIGN CLEAR", "VictoryRibbon");
             WorldFrame(frame);
-            Label(new Rect(frame.x + 12f, frame.y + 10f, frame.width - 24f, 22f),
-                $"스테이지 {_stageIndex + 1} · {Campaign.Stages[_stageIndex].Title}", _center, Gold);
-            DrawVictoryReward(new Rect(frame.x + 21f, frame.y + 38f, 162f, 65f), "Coin", "골드", _clearGold, Gold);
-            DrawVictoryReward(new Rect(frame.xMax - 183f, frame.y + 38f, 162f, 65f), "Gem", "보석", _clearGems,
+            Image(Inset(frame, 15f), "VictoryGrove", new Color(.77f, .69f, .51f, .39f), ScaleMode.ScaleAndCrop);
+            float chestLift = _armory.LowEffects ? 0f : Mathf.SmoothStep(12f, 0f, Mathf.Clamp01(elapsed * 3f));
+            Image(new Rect(x - 77f, y + 151f + chestLift, 154f, 91f), "ClearChest", Color.white);
+            Label(new Rect(frame.x + 16f, frame.y + 9f, 105f, 24f), $"STAGE {_stageIndex + 1}", _center, Gold);
+            Label(new Rect(frame.xMax - 121f, frame.y + 9f, 105f, 24f), "보상", _center, Gold);
+
+            DrawVictoryReward(new Rect(frame.x + 17f, frame.y + 37f, 175f, 52f), "Coin", "골드", _clearGold, Gold);
+            DrawVictoryReward(new Rect(frame.xMax - 192f, frame.y + 37f, 175f, 52f), "Gem", "보석", _clearGems,
                 new Color(.40f, .86f, 1f));
-            var xp = new Rect(frame.x + 21f, frame.y + 109f, frame.width - 42f, 66f);
-            Panel(xp, Ink, Rim);
-            Image(new Rect(xp.x + 5f, xp.y + 4f, 58f, 58f), BattleHeroArtwork(), Color.white);
-            Label(new Rect(xp.x + 68f, xp.y + 5f, xp.width - 74f, 21f),
+
+            var xp = new Rect(frame.x + 17f, frame.y + 96f, frame.width - 34f, 49f);
+            Panel(xp, Ink, Gold);
+            Circle(new Rect(xp.x + 4f, xp.y + 3f, 43f, 43f), Gold);
+            Image(new Rect(xp.x + 8f, xp.y + 6f, 35f, 37f), BattleHeroArtwork(), Color.white);
+            Label(new Rect(xp.x + 55f, xp.y + 3f, xp.width - 64f, 18f),
                 $"{HeroNames[(int)_hero.heroId]} · 전투 Lv.{_hero.currentLevel}", _center, Cream);
-            var bar = new Rect(xp.x + 72f, xp.y + 32f, xp.width - 85f, 19f);
+
+            var bar = new Rect(xp.x + 60f, xp.y + 24f, xp.width - 72f, 17f);
             Panel(bar, new Color(.25f, .14f, .10f), Gold);
             Rect progress = Inset(bar, 2.5f);
             float progressRatio = _hero.currentLevel >= _hero.maxLevel ? 1f : _hero.currentXp / _hero.xpToNextLevel;
@@ -432,12 +439,13 @@ namespace AstralGuardians.Gameplay
             Fill(progress, Gold, 3f);
             Label(bar, _hero.currentLevel >= _hero.maxLevel ? "최대 레벨" :
                 $"경험치 {_hero.currentXp:0} / {_hero.xpToNextLevel:0}", _center, Cream);
-            Label(new Rect(frame.x + 15f, frame.y + 178f, frame.width - 30f, 18f),
-                Campaign.Stages[_stageIndex].Debrief, _center, Cream);
 
-            if (WorldButton(new Rect(x - 193f, y + 369f, 85f, 42f), "메인")) OpenStage(-1);
-            if (WorldButton(new Rect(x - 102f, y + 369f, 127f, 42f), "REPLAY")) OpenStage(_stageIndex);
-            if (next && WorldButton(new Rect(x + 31f, y + 369f, 162f, 42f), "NEXT", true))
+            Label(new Rect(x - 242f, y + 365f, 484f, 15f), Campaign.Stages[_stageIndex].Debrief, _center, Cream);
+            float actionY = y + 382f;
+            if (WorldButton(new Rect(x - 253f, actionY + 6f, 67f, 37f), "메인")) OpenStage(-1);
+            if (WorldButton(new Rect(next ? x - 180f : x - 87f, actionY, 174f, 49f), "REPLAY", style: _heading))
+                OpenStage(_stageIndex);
+            if (next && WorldButton(new Rect(x + 6f, actionY, 174f, 49f), "NEXT", true, style: _heading))
             {
                 _requestedPreparation = _stageIndex + 1;
                 OpenStage(-1);
@@ -447,9 +455,9 @@ namespace AstralGuardians.Gameplay
         private void DrawVictoryReward(Rect rect, string art, string title, int amount, Color tone)
         {
             PaintedCard(rect, Color.Lerp(tone, new Color(.18f, .13f, .12f), .75f), amount > 0);
-            Image(new Rect(rect.x + 7f, rect.y + 7f, 52f, 51f), art, Color.white);
-            Label(new Rect(rect.x + 60f, rect.y + 7f, rect.width - 66f, 18f), title, _center, Cream);
-            Label(new Rect(rect.x + 60f, rect.y + 24f, rect.width - 66f, 30f), $"+{amount:N0}", _heading, tone);
+            Image(new Rect(rect.x + 7f, rect.y + 5f, 44f, 42f), art, Color.white);
+            Label(new Rect(rect.x + 54f, rect.y + 5f, rect.width - 63f, 17f), title, _center, Cream);
+            Label(new Rect(rect.x + 54f, rect.y + 22f, rect.width - 63f, 25f), $"+{amount:N0}", _heading, tone);
         }
 
         private void DrawVictorySparks(float center, float y, float elapsed)

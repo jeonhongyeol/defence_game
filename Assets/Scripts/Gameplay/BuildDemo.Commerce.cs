@@ -32,15 +32,15 @@ namespace AstralGuardians.Gameplay
         {
             new Supply[]
             {
-                new("첫 보급", "LeonaElite", "강화 교본 2장", goldCost: 300, manuals: 2, starter: true),
-                new("수호자 교본", "TrainingScroll", "강화 교본 1장", goldCost: 210, manuals: 1),
-                new("왕실 보급함", "RoyalChest", "골드 180 · 교본 1장", gemCost: 30, gold: 180, manuals: 1),
-                new("원정대 보급", "CrossedSwords", "교본 2장 · 보석 4개", goldCost: 520, gems: 4, manuals: 2)
+                new("첫 보급", "ShopStarter", "강화 교본 2장", goldCost: 300, manuals: 2, starter: true),
+                new("수호자 교본", "ShopCards", "강화 교본 1장", goldCost: 210, manuals: 1),
+                new("왕실 보급함", "ShopRoyal", "골드 180 · 교본 1장", gemCost: 30, gold: 180, manuals: 1),
+                new("원정대 보급", "ShopGems", "교본 2장 · 보석 4개", goldCost: 520, gems: 4, manuals: 2)
             },
             new Supply[]
             {
                 new("작은 별빛", "Gem", "보석 12개", goldCost: 600, gems: 12),
-                new("작은 보석 주머니", "GemHeap", "보석 22개", goldCost: 980, gems: 22),
+                new("작은 보석 주머니", "ShopGems", "보석 22개", goldCost: 980, gems: 22),
                 new("별빛 보관함", "RoyalChest", "보석 42개", goldCost: 1800, gems: 42)
             },
             new Supply[]
@@ -53,7 +53,7 @@ namespace AstralGuardians.Gameplay
             {
                 new("탐험 보물", "QuestChest", "보물 상자 1개", goldCost: 1600, chests: 1),
                 new("별빛 보물", "RoyalChest", "보물 상자 1개", gemCost: 30, chests: 1),
-                new("왕실 보물", "DailyGrand", "보물 상자 2개", gemCost: 60, chests: 2)
+                new("왕실 보물", "ShopRoyal", "보물 상자 2개", gemCost: 60, chests: 2)
             }
         };
 
@@ -64,39 +64,47 @@ namespace AstralGuardians.Gameplay
         private float _summonStart;
         private int _summonCount, _summonFirst, _summonHeroes;
 
+        private static readonly Color[] ShopColors =
+        {
+            new(.69f, .31f, .13f), new(.20f, .54f, .34f), new(.53f, .28f, .72f), new(.16f, .46f, .73f)
+        };
+
         private void DrawShop(Rect frame)
         {
+            WorldFrame(Inset(frame, -3f));
             for (int i = 0; i < ShopTabs.Length; i++)
-                if (WorldButton(new Rect(frame.x + i * 148f, frame.y, 141f, 36f), ShopTabs[i], _shopTab == i))
+                if (WorldButton(new Rect(frame.x + 13f + i * 150f, frame.y - 4f, 141f, 33f), ShopTabs[i], _shopTab == i))
                 {
                     _shopTab = i;
                     _armoryMessage = null;
                 }
-            if (WorldButton(new Rect(frame.xMax - 64f, frame.y + 1f, 63f, 34f), $"상자 {_armory.Chests}"))
+            if (WorldButton(new Rect(frame.xMax - 75f, frame.y - 4f, 67f, 33f), $"상자 {_armory.Chests}"))
             {
                 _chestReveal = false;
                 _armoryMessage = null;
                 _worldPanel = WorldPanel.Treasure;
+                return;
             }
 
             Supply[] items = Catalog[_shopTab];
-            float width = Mathf.Min(198f, (frame.width - (items.Length - 1) * 8f) / items.Length);
-            float start = frame.center.x - (width * items.Length + (items.Length - 1) * 8f) * .5f;
+            const float gap = 11f;
+            float width = Mathf.Min(192f, (frame.width - 23f - (items.Length - 1) * gap) / items.Length);
+            float start = frame.center.x - (width * items.Length + (items.Length - 1) * gap) * .5f;
             for (int i = 0; i < items.Length; i++)
             {
                 Supply item = items[i];
-                var card = new Rect(start + i * (width + 8f), frame.y + 46f, width, 248f);
-                PaintedCard(card, TowerColors[i]);
-                Image(new Rect(card.x + 15f, card.y + 34f, width - 30f, 139f), "Glow",
-                    new Color(1f, .73f, .28f, .58f));
-                Image(new Rect(card.x + 11f, card.y + 37f, width - 22f, 130f), item.Image, Color.white);
-                var title = new Rect(card.x + 5f, card.y + 8f, width - 10f, 32f);
-                Image(title, "CampaignPlaque", Color.white, ScaleMode.StretchToFill);
-                Label(Inset(title, 3f), item.Title, _center, Gold);
-                Label(new Rect(card.x, card.y + 166f, width, 27f), item.Contents, _center, Cream);
+                var card = new Rect(start + i * (width + gap), frame.y + 41f, width, frame.height - 49f);
+                Color color = ShopColors[i];
                 bool sold = item.Starter && _armory.StarterClaimed;
-                string price = item.GoldCost > 0 ? $"골드 {item.GoldCost}" : $"보석 {item.GemCost}";
-                if (WorldButton(new Rect(card.x + 13f, card.yMax - 49f, width - 26f, 38f), sold ? "교환 완료" : price, true, !sold))
+                IllustratedTile(card, color, item.Image, available: !sold, top: 32f, bottom: 71f);
+                var title = new Rect(card.x - 1f, card.y + 1f, card.width + 2f, 29f);
+                Panel(title, Color.Lerp(color, Ink, .22f), Gold);
+                Label(Inset(title, 3f), item.Title, _center, Cream);
+                var contents = new Rect(card.x + 7f, card.yMax - 69f, width - 14f, 22f);
+                Fill(contents, Ink, 5f);
+                Label(Inset(contents, 2f), item.Contents, _center, Cream);
+                string price = item.GoldCost > 0 ? $"{item.GoldCost:N0} 골드" : $"{item.GemCost:N0} 보석";
+                if (WorldButton(new Rect(card.x + 10f, card.yMax - 43f, width - 20f, 40f), sold ? "교환 완료" : price, true, !sold))
                 {
                     bool bought = _armory.Exchange(item.GoldCost, item.GemCost, item.Gold, item.Gems, item.Manuals, item.Starter, item.Chests);
                     _armoryMessage = bought ? $"{item.Contents} 획득" : "재화가 부족합니다.";
@@ -202,58 +210,89 @@ namespace AstralGuardians.Gameplay
                 _summonPage = SummonPage.Altar;
         }
 
+        private static readonly string[] HeroSkillIcons = { "FlameSkill", "ArrowShot", "ShellShot", "ArcaneShot" };
+
         private void DrawSummonRoster(Rect frame)
         {
             if (_rosterHero < 0) _rosterHero = (int)_armory.SelectedHero;
-            var collection = new Rect(frame.x, frame.y, 246f, 290f);
-            var showcase = new Rect(frame.x + 254f, frame.y, 216f, 290f);
-            var details = new Rect(frame.xMax - 187f, frame.y, 187f, 290f);
+            var collection = new Rect(frame.x, frame.y, 218f, frame.height);
+            var showcase = new Rect(collection.xMax + 8f, frame.y, 238f, frame.height);
+            var details = new Rect(showcase.xMax + 8f, frame.y, frame.xMax - showcase.xMax - 8f, frame.height);
             WorldFrame(collection);
             WorldFrame(details);
 
             for (int i = 0; i < HeroNames.Length; i++)
             {
-                var card = new Rect(collection.x + 12f + i % 2 * 113f, collection.y + 12f + i / 2 * 132f, 109f, 127f);
+                var card = new Rect(collection.x + 10f + i % 2 * 101f, collection.y + 11f + i / 2 * 123f, 96f, 119f);
                 bool unlocked = _armory.IsHeroUnlocked(i);
-                PaintedCard(card, TowerColors[i], _rosterHero == i);
-                Image(new Rect(card.x + 5f, card.y + 5f, 99f, 94f), HeroArt[i],
-                    unlocked ? Color.white : new Color(.43f, .46f, .53f));
-                var tag = new Rect(card.x + 5f, card.yMax - 27f, card.width - 10f, 21f);
+                IllustratedTile(card, TowerColors[i], HeroArt[i], _rosterHero == i, unlocked, top: 25f, bottom: 23f, portrait: true);
+                var tag = new Rect(card.x + 4f, card.y + 3f, card.width - 8f, 21f);
                 Fill(tag, Ink, 4f);
-                Label(tag, unlocked ? HeroNames[i] : $"{HeroNames[i]} · 잠김", _center, Cream);
-                if (Hit(card, true)) _rosterHero = i;
+                Label(tag, HeroNames[i], _center, Cream);
+                Label(new Rect(card.x + 3f, card.yMax - 22f, card.width - 6f, 18f),
+                    unlocked ? $"Lv.{_armory.HeroRank(i)}" : "잠김", _center, unlocked ? Gold : Rim);
+                if (Hit(card, true))
+                {
+                    _rosterHero = i;
+                    _armoryMessage = null;
+                }
             }
 
             int selected = _rosterHero;
             bool owned = _armory.IsHeroUnlocked(selected);
             bool deployed = (int)_armory.SelectedHero == selected;
-            Image(showcase, "Glow", new Color(.48f, .87f, 1f, .75f), ScaleMode.StretchToFill);
-            Image(new Rect(showcase.x + 8f, showcase.y + 164f, 200f, 80f), "DisplayPedestal", Color.white);
-            Image(new Rect(showcase.x + 12f, showcase.y + 8f, 192f, 213f),
+            int level = _armory.HeroRank(selected);
+            Image(new Rect(showcase.x, showcase.y - 11f, showcase.width, 243f), "Glow",
+                new Color(.40f, .84f, 1f, .78f), ScaleMode.StretchToFill);
+            Image(new Rect(showcase.x + 14f, showcase.y + 154f, 210f, 74f), "ShowcasePedestal", Color.white);
+            float bounce = _armory.LowEffects ? 0f : Mathf.Sin(Time.unscaledTime * 2.2f) * 2f;
+            Image(new Rect(showcase.x + 18f, showcase.y + bounce, 202f, 200f),
                 selected == 0 ? Skins[_armory.Skin] : HeroArt[selected], owned ? Color.white : Rim);
-            TitlePlaque(new Rect(showcase.x + 2f, showcase.y + 228f, showcase.width - 4f, 52f), HeroNames[selected]);
+            TitlePlaque(new Rect(showcase.x + 2f, showcase.y + 209f, showcase.width - 4f, 48f), HeroNames[selected]);
 
-            Label(new Rect(details.x + 9f, details.y + 10f, 169f, 24f), owned ? "전투 능력" : "소환으로 획득", _center, Gold);
-            HeroDetail(details, 39f, "CrossedSwords", $"기본 피해 {HeroBaseDamage()}");
-            HeroDetail(details, 74f, "TargetCoin", $"공격 사거리 {HeroAttackRange((HeroId)selected):0.0}");
+            TitlePlaque(new Rect(details.x + 13f, details.y - 11f, details.width - 26f, 35f),
+                owned ? $"Lv.{level}" : "잠김");
+            HeroDetail(details, 29f, "CrossedSwords", $"시작 피해 {HeroBaseDamage(selected) + level / 3}");
+            HeroDetail(details, 60f, "TargetCoin", $"사거리 {HeroAttackRange((HeroId)selected):0.0}");
+            var skills = new Rect(details.x + 12f, details.y + 96f, details.width - 24f, 68f);
+            Panel(skills, Ink, Rim);
+            DrawHeroSkill(new Rect(skills.x + 10f, skills.y + 5f, 42f, 38f), HeroSkillIcons[selected]);
+            DrawHeroSkill(new Rect(skills.x + 64f, skills.y + 5f, 42f, 38f), "RallySkill");
+            var weapon = new Rect(skills.x + 118f, skills.y + 5f, 73f, 38f);
             if (_returnToPrep)
-                HeroDetail(details, 109f, "ForgeSword", $"무기 강화 +{_armory.Weapon}");
-            else if (WorldButton(new Rect(details.x + 10f, details.y + 108f, 167f, 34f),
-                $"대장간 · 무기 +{_armory.Weapon}"))
+                DrawHeroSkill(weapon, "ForgeSword");
+            else if (WorldButton(weapon, "대장간"))
+            {
+                _worldPanel = WorldPanel.Forge;
+                _armoryMessage = null;
+            }
+            Label(new Rect(skills.x + 4f, skills.y + 44f, skills.width - 8f, 19f), HeroTraits[selected], _center, Cream);
+            bool max = level == ArmoryProfile.MaxHeroRank;
+            string upgrade = !owned ? "소환으로 획득" : max ? "최대 레벨" : $"LEVEL UP · {_armory.HeroUpgradeCost(selected):N0}골드";
+            if (WorldButton(new Rect(details.x + 9f, details.y + 172f, details.width - 18f, 43f), upgrade, true, !max || !owned, art: "ActionGreen"))
+            {
+                if (!owned)
+                {
+                    _summonPage = SummonPage.Altar;
+                    _armoryMessage = null;
+                }
+                else
+                {
+                    bool upgraded = _armory.UpgradeHero(selected);
+                    _armoryMessage = upgraded ? $"{HeroNames[selected]} Lv.{_armory.HeroRank(selected)}" : "골드가 부족합니다.";
+                    if (upgraded) _sound.Effect();
+                }
+            }
+            if (WorldButton(new Rect(details.x + 9f, details.y + 221f, 109f, 32f), deployed ? "출전 중" : "출전하기",
+                enabled: owned && !deployed))
+            {
+                _armory.SetHero(selected);
+                _armoryMessage = null;
+            }
+            if (WorldButton(new Rect(details.x + 124f, details.y + 221f, details.width - 133f, 32f),
+                _returnToPrep ? "준비로" : "소환"))
             {
                 _armoryMessage = null;
-                _worldPanel = WorldPanel.Forge;
-            }
-            Label(new Rect(details.x + 11f, details.y + 149f, 165f, 31f), HeroTraits[selected], _body, Cream);
-            if (WorldButton(new Rect(details.x + 10f, details.y + 188f, 167f, 41f),
-                deployed ? "출전 중" : owned ? "출전하기" : "별빛 소환", true, !deployed))
-            {
-                if (owned) _armory.SetHero(selected);
-                else _summonPage = SummonPage.Altar;
-            }
-            if (WorldButton(new Rect(details.x + 10f, details.y + 235f, 167f, 41f),
-                _returnToPrep ? "전투 준비로" : "소환 제단"))
-            {
                 if (_returnToPrep)
                 {
                     _returnToPrep = false;
@@ -265,10 +304,16 @@ namespace AstralGuardians.Gameplay
 
         private void HeroDetail(Rect panel, float y, string art, string text)
         {
-            var row = new Rect(panel.x + 10f, panel.y + y, panel.width - 20f, 30f);
+            var row = new Rect(panel.x + 12f, panel.y + y, panel.width - 24f, 27f);
             Panel(row, Ink, Rim);
-            Image(new Rect(row.x + 6f, row.y + 3f, 24f, 24f), art, Color.white);
-            Label(new Rect(row.x + 36f, row.y + 3f, row.width - 42f, 24f), text, _body, Cream);
+            Image(new Rect(row.x + 5f, row.y + 2f, 23f, 23f), art, Color.white);
+            Label(new Rect(row.x + 33f, row.y + 2f, row.width - 38f, 23f), text, _body, Cream);
+        }
+
+        private void DrawHeroSkill(Rect rect, string art)
+        {
+            PaintedCard(rect, new Color(.30f, .44f, .52f));
+            Image(Inset(rect, 4f), art, Color.white);
         }
     }
 }

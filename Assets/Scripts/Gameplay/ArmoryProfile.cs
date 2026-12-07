@@ -6,6 +6,7 @@ namespace AstralGuardians.Gameplay
     internal sealed partial class ArmoryProfile
     {
         internal const int MaxTowerRank = 5;
+        internal const int MaxHeroRank = 10;
         internal const int SummonCost = 20;
         private const string SaveKey = "AG_ArmoryProfile_1";
         private readonly Record _record;
@@ -25,6 +26,7 @@ namespace AstralGuardians.Gameplay
             public int dailyClaims;
             public int activeMask = 15;
             public int[] ranks = { 1, 1, 1, 1 };
+            public int[] heroRanks = { 1, 1, 1, 1 };
         }
 
         internal int Gold => Mathf.Max(0, _campaignGold + _record.goldAdjustment);
@@ -85,6 +87,7 @@ namespace AstralGuardians.Gameplay
             _record = Load();
             InitializeProgress();
             if (_record.ranks == null || _record.ranks.Length != 4) _record.ranks = new[] { 1, 1, 1, 1 };
+            if (_record.heroRanks == null || _record.heroRanks.Length != 4) _record.heroRanks = new[] { 1, 1, 1, 1 };
             _record.manuals = Mathf.Max(0, _record.manuals);
             _record.dailyClaims = Mathf.Clamp(_record.dailyClaims, 0, DailyPrizes.Length);
             _record.summonCount = Mathf.Max(0, _record.summonCount);
@@ -99,6 +102,20 @@ namespace AstralGuardians.Gameplay
                 if (stars > 0) _campaignGold += 110;
                 _campaignGems += stars * 6;
             }
+        }
+
+        internal int HeroRank(int hero) => Mathf.Clamp(_record.heroRanks[hero], 1, MaxHeroRank);
+        internal int HeroUpgradeCost(int hero) => 180 + (HeroRank(hero) - 1) * 90;
+
+        internal bool UpgradeHero(int hero)
+        {
+            if ((uint)hero >= (uint)_record.heroRanks.Length || !IsHeroUnlocked(hero) ||
+                HeroRank(hero) >= MaxHeroRank || Gold < HeroUpgradeCost(hero)) return false;
+
+            _record.goldAdjustment -= HeroUpgradeCost(hero);
+            _record.heroRanks[hero] = HeroRank(hero) + 1;
+            Save();
+            return true;
         }
 
         internal int Rank(int tower) => Mathf.Clamp(_record.ranks[tower], 1, MaxTowerRank);

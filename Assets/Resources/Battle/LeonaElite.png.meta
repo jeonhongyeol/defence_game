@@ -8,6 +8,7 @@ TextureImporter:
   sRGBTexture: 1
   isReadable: 0
   textureShape: 1
+  nPOTScale: 0
   textureType: 0
   alphaIsTransparency: 1
   textureSettings:

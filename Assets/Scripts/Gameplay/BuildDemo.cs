@@ -354,7 +354,8 @@ namespace AstralGuardians.Gameplay
             return new Vector3(x, -2.9f);
         }
 
-        private int HeroBaseDamage() => 2 + _armory.Weapon + _armory.RuneBonus(4) + _armory.RuneSetBonus;
+        private int HeroBaseDamage(int hero) =>
+            1 + _armory.HeroRank(hero) + _armory.Weapon + _armory.RuneBonus(4) + _armory.RuneSetBonus;
         private static float HeroAttackRange(HeroId hero) => hero == HeroId.Silvia ? 7.5f : 3.5f;
 
         private void SetUpHero()
@@ -368,11 +369,12 @@ namespace AstralGuardians.Gameplay
             _hero = actor.AddComponent<HeroController>();
             _hero.heroId = _armory.SelectedHero;
             _hero.attackRange = HeroAttackRange(_hero.heroId);
-            _hero.baseDamage = HeroBaseDamage();
+            _hero.currentLevel = _armory.HeroRank((int)_hero.heroId);
+            _hero.baseDamage = HeroBaseDamage((int)_hero.heroId);
             _hero.skill1Cooldown = 14f;
             _hero.skill2Cooldown = 24f;
             _hero.skill2UnlockLevel = 3;
-            _hero.xpToNextLevel = 20f;
+            _hero.xpToNextLevel = 20f * Mathf.Pow(1.25f, _hero.currentLevel - 1);
             actor.AddComponent<ActorMotion>().Configure(renderer);
             _hero.onHeroLevelUp = new UnityEvent<int>();
             _hero.onHeroLevelUp.AddListener(level =>
