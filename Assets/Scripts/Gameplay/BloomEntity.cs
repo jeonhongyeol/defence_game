@@ -66,10 +66,18 @@ namespace AstralGuardians.Gameplay
             }
 
             float nextDistance = DistanceTravelled + moveSpeed * _slowMultiplier * Time.deltaTime;
+            bool passedSelf = false;
             foreach (var ahead in ActiveBlooms)
             {
-                if (ahead == this || ahead.DistanceTravelled < DistanceTravelled ||
-                    (ahead.DistanceTravelled == DistanceTravelled && ahead.GetInstanceID() < GetInstanceID()))
+                if (ahead == this)
+                {
+                    passedSelf = true;
+                    continue;
+                }
+
+                // When blooms share a position, the one activated first moves ahead.
+                if (ahead.DistanceTravelled < DistanceTravelled ||
+                    (ahead.DistanceTravelled == DistanceTravelled && passedSelf))
                     continue;
 
                 float limit = ahead.DistanceTravelled - SpacingRadius - ahead.SpacingRadius;
@@ -138,7 +146,7 @@ namespace AstralGuardians.Gameplay
 
         internal void QueueMinions(BloomType type, int count, bool camo = false, bool regrow = false)
         {
-            var spawner = Spawner != null ? Spawner : FindFirstObjectByType<WaveSpawner>();
+            var spawner = Spawner != null ? Spawner : FindAnyObjectByType<WaveSpawner>();
             spawner?.QueueMinions(type, count, DistanceTravelled, camo, regrow);
         }
 

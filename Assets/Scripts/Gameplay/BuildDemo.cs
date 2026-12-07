@@ -435,6 +435,7 @@ namespace AstralGuardians.Gameplay
             _coreVisual.transform.localScale = Vector3.one * (1.45f + .025f * Mathf.Sin(t * 2.2f));
             Color light = _chapter == 0 ? new Color(.98f, .85f, .35f) :
                 _chapter == 1 ? new Color(.34f, .81f, 1f) : new Color(.75f, .46f, 1f);
+            float opacity = _chapter == 5 ? .55f : .8f;
             for (int i = 0; i < _motes.Length; i++)
             {
                 float cycle = Mathf.Repeat(t * (.10f + (i % 3) * .018f) + i * .618f, 1f);
@@ -444,11 +445,10 @@ namespace AstralGuardians.Gameplay
                 {
                     y = Mathf.Repeat(y + t * (.12f + i % 3 * .035f) + 3.65f, 7.3f) - 3.65f;
                     _motes[i].transform.localScale = Vector3.one * (.17f + i % 4 * .048f);
-                    light = Mathf.Min(light, .55f);
                 }
                 _motes[i].enabled = !_armory.LowEffects || i < 5;
                 _motes[i].transform.position = new Vector3(x, y);
-                light.a = Mathf.Sin(cycle * Mathf.PI) * .8f;
+                light.a = Mathf.Sin(cycle * Mathf.PI) * opacity;
                 _motes[i].color = light;
             }
         }
