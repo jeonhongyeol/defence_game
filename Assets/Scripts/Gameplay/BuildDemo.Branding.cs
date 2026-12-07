@@ -8,14 +8,16 @@ namespace AstralGuardians.Gameplay
     public sealed partial class BuildDemo
     {
         private float _launchSplashUntil;
+        private bool _showSplashCapture;
         private bool _capturePending;
         private float _captureNoticeUntil;
         private string _captureNotice;
         private bool LaunchSplashVisible => Time.unscaledTime < _launchSplashUntil;
 
-        private void ShowLaunchSplash()
+        private void ShowLaunchSplash(float duration = 3.2f, bool showCapture = true)
         {
-            _launchSplashUntil = Time.unscaledTime + 3.2f;
+            _launchSplashUntil = Time.unscaledTime + duration;
+            _showSplashCapture = showCapture;
         }
 
         private void DrawLaunchSplash(BattleLayout hud)
@@ -31,9 +33,8 @@ namespace AstralGuardians.Gameplay
             GUI.matrix = Matrix4x4.TRS(hud.Origin, Quaternion.identity, new Vector3(hud.Scale, hud.Scale, 1f));
             float center = hud.Width * .5f;
             var title = new Rect(center - 204f, hud.Height * .16f, 408f, 66f);
-            Image(title, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
-            Label(title, "Astral Guardians", _title, Gold);
-            if (!_capturePending && WorldButton(new Rect(hud.Width - 93f, 13f, 78f, 33f), "화면 캡처"))
+            TitlePlaque(title, "Astral Guardians");
+            if (_showSplashCapture && !_capturePending && WorldButton(new Rect(hud.Width - 93f, 13f, 78f, 33f), "화면 캡처"))
                 RequestCapture();
             DrawCaptureNotice(hud);
             GUI.matrix = previous;

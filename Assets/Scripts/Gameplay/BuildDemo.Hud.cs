@@ -71,10 +71,7 @@ namespace AstralGuardians.Gameplay
             bool modal = _dialog != ScreenDialog.None;
             if (modal) GUI.enabled = false;
             if (_stageIndex < 0)
-            {
-                if (_enteredCampaign) DrawStageSelect(hud);
-                else DrawTitle(hud);
-            }
+                DrawStageSelect(hud);
             else if (_game.IsFinished)
             {
                 GUI.enabled = false;
@@ -95,22 +92,6 @@ namespace AstralGuardians.Gameplay
             if (modal) DrawDialog(hud);
             DrawCaptureNotice(hud);
             GUI.matrix = previousMatrix;
-        }
-
-        private void DrawTitle(BattleLayout hud)
-        {
-            float x = hud.Width * .17f;
-            float y = hud.Height * .23f;
-            Fill(new Rect(x - 15f, y - 14f, 310f, 234f), new Color(.028f, .076f, .071f, .80f), 14f);
-            Label(new Rect(x + 2f, y + 1f, 272f, 24f), "아스트랄 가디언즈", _body, Gold);
-            Label(new Rect(x, y + 27f, 278f, 39f), "별빛을 지켜라", _heading, Cream);
-            if (WorldButton(new Rect(x, y + 94f, 270f, 50f), "게임 시작", true))
-            {
-                _enteredCampaign = true;
-                UpdateBackdrop();
-            }
-            if (Button(new Rect(x, y + 154f, 270f, 42f), "종료", Ink))
-                OpenDialog(ScreenDialog.Quit);
         }
 
         private void DrawBattleIntro(BattleLayout hud)
@@ -431,10 +412,10 @@ namespace AstralGuardians.Gameplay
                     i < _starsEarned ? Color.white : new Color(.34f, .37f, .42f, .84f));
             }
 
-            TitlePlaque(new Rect(x - 185f, y + 91f, 370f, 65f), next ? "승리!" : "캠페인 완료", "VictoryRibbon");
+            TitlePlaque(new Rect(x - 185f, y + 91f, 370f, 65f), next ? "STAGE CLEAR" : "CAMPAIGN CLEAR", "VictoryRibbon");
             WorldFrame(frame);
             Label(new Rect(frame.x + 12f, frame.y + 10f, frame.width - 24f, 22f),
-                $"스테이지 {_stageIndex + 1} 완료", _center, Gold);
+                $"스테이지 {_stageIndex + 1} · {Campaign.Stages[_stageIndex].Title}", _center, Gold);
             DrawVictoryReward(new Rect(frame.x + 21f, frame.y + 38f, 162f, 65f), "Coin", "골드", _clearGold, Gold);
             DrawVictoryReward(new Rect(frame.xMax - 183f, frame.y + 38f, 162f, 65f), "Gem", "보석", _clearGems,
                 new Color(.40f, .86f, 1f));
@@ -455,8 +436,8 @@ namespace AstralGuardians.Gameplay
                 Campaign.Stages[_stageIndex].Debrief, _center, Cream);
 
             if (WorldButton(new Rect(x - 193f, y + 369f, 85f, 42f), "메인")) OpenStage(-1);
-            if (WorldButton(new Rect(x - 102f, y + 369f, 127f, 42f), "다시 도전")) OpenStage(_stageIndex);
-            if (next && WorldButton(new Rect(x + 31f, y + 369f, 162f, 42f), "다음 스테이지", true))
+            if (WorldButton(new Rect(x - 102f, y + 369f, 127f, 42f), "REPLAY")) OpenStage(_stageIndex);
+            if (next && WorldButton(new Rect(x + 31f, y + 369f, 162f, 42f), "NEXT", true))
             {
                 _requestedPreparation = _stageIndex + 1;
                 OpenStage(-1);

@@ -1,10 +1,10 @@
 Key,Korean,English,Japanese
 UI_TITLE,아스트랄 가디언즈,ASTRAL GUARDIANS,アストラル・ガーディアンズ
-UI_BTN_PLAY,전투 시작,PLAY,プレイ
+UI_BTN_PLAY,PLAY,PLAY,プレイ
 UI_BTN_COOP,협동 모드,CO-OP,協力プレイ
-UI_MENU_HEROES,영웅,HEROES,ヒーロー
-UI_MENU_TOWERS,타워,TOWERS,タワー
-UI_MENU_SHOP,상점,SHOP,ショップ
+UI_MENU_HEROES,HEROES,HEROES,ヒーロー
+UI_MENU_TOWERS,TOWERS,TOWERS,タワー
+UI_MENU_SHOP,SHOP,SHOP,ショップ
 UI_HUD_WAVE,웨이브 {0}/{1},Wave {0}/{1},ウェーブ {0}/{1}
 UI_BTN_UPGRADE,강화,UPGRADE,アップグレード
 UI_BTN_SELL,판매,SELL,売却

@@ -17,11 +17,11 @@ namespace AstralGuardians.Localization
         private readonly Dictionary<string, Dictionary<SupportedLanguage, string>> _table = new()
         {
             ["UI_TITLE"]             = new() { [SupportedLanguage.Korean] = "아스트랄 가디언즈", [SupportedLanguage.English] = "ASTRAL GUARDIANS", [SupportedLanguage.Japanese] = "アストラル・ガーディアンズ" },
-            ["UI_BTN_PLAY"]          = new() { [SupportedLanguage.Korean] = "전투 시작", [SupportedLanguage.English] = "PLAY", [SupportedLanguage.Japanese] = "プレイ" },
+            ["UI_BTN_PLAY"]          = new() { [SupportedLanguage.Korean] = "PLAY", [SupportedLanguage.English] = "PLAY", [SupportedLanguage.Japanese] = "プレイ" },
             ["UI_BTN_COOP"]          = new() { [SupportedLanguage.Korean] = "협동 모드", [SupportedLanguage.English] = "CO-OP", [SupportedLanguage.Japanese] = "協力プレイ" },
-            ["UI_MENU_HEROES"]       = new() { [SupportedLanguage.Korean] = "영웅", [SupportedLanguage.English] = "HEROES", [SupportedLanguage.Japanese] = "ヒーロー" },
-            ["UI_MENU_TOWERS"]       = new() { [SupportedLanguage.Korean] = "타워", [SupportedLanguage.English] = "TOWERS", [SupportedLanguage.Japanese] = "タワー" },
-            ["UI_MENU_SHOP"]         = new() { [SupportedLanguage.Korean] = "상점", [SupportedLanguage.English] = "SHOP", [SupportedLanguage.Japanese] = "ショップ" },
+            ["UI_MENU_HEROES"]       = new() { [SupportedLanguage.Korean] = "HEROES", [SupportedLanguage.English] = "HEROES", [SupportedLanguage.Japanese] = "ヒーロー" },
+            ["UI_MENU_TOWERS"]       = new() { [SupportedLanguage.Korean] = "TOWERS", [SupportedLanguage.English] = "TOWERS", [SupportedLanguage.Japanese] = "タワー" },
+            ["UI_MENU_SHOP"]         = new() { [SupportedLanguage.Korean] = "SHOP", [SupportedLanguage.English] = "SHOP", [SupportedLanguage.Japanese] = "ショップ" },
             ["UI_HUD_WAVE"]          = new() { [SupportedLanguage.Korean] = "웨이브 {0}/{1}", [SupportedLanguage.English] = "Wave {0}/{1}", [SupportedLanguage.Japanese] = "ウェーブ {0}/{1}" },
             ["UI_BTN_UPGRADE"]       = new() { [SupportedLanguage.Korean] = "업그레이드", [SupportedLanguage.English] = "UPGRADE", [SupportedLanguage.Japanese] = "アップグレード" },
             ["UI_BTN_SELL"]          = new() { [SupportedLanguage.Korean] = "판매", [SupportedLanguage.English] = "SELL", [SupportedLanguage.Japanese] = "売却" },

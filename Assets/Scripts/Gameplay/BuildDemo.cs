@@ -53,7 +53,6 @@ namespace AstralGuardians.Gameplay
         private static readonly Vector3[] HeroPositions = { new(-.7f, .56f), new(-1.8f, .55f), new(-.7f, .56f) };
         private static readonly Vector3[] StarterPositions = { new(-4.55f, -1.85f), new(-4.2f, 1.55f), new(-4.6f, 1.18f) };
         private static int _requestedStage = -1;
-        private static bool _enteredCampaign;
         private static bool _openedHome;
         private readonly System.Collections.Generic.List<Vector3> _landmarks = new();
         private float _sceneEnteredAt;
@@ -89,7 +88,6 @@ namespace AstralGuardians.Gameplay
             _requestedStage = -1;
             _requestedBoosters = 0;
             _requestedPreparation = -1;
-            _enteredCampaign = true;
             _openedHome = false;
         }
 
@@ -145,8 +143,8 @@ namespace AstralGuardians.Gameplay
                 _worldPanel = WorldPanel.Prep;
             }
             bool firstLaunch = !_openedHome && _stageIndex < 0;
-            _chapter = firstLaunch ? 0 : _selectedStage / Campaign.StagesPerChapter;
-            if (firstLaunch) ShowLaunchSplash();
+            _chapter = _selectedStage / Campaign.StagesPerChapter;
+            if (firstLaunch) ShowLaunchSplash(1.25f, showCapture: false);
             _openedHome = true;
             _font = Resources.Load<Font>("CampaignSans");
             _armory = new ArmoryProfile();
@@ -287,8 +285,7 @@ namespace AstralGuardians.Gameplay
 
         private void UpdateBackdrop()
         {
-            string backdrop = _stageIndex >= 0 ? Campaign.Backdrop(_stageIndex) :
-                !_enteredCampaign ? "TitleScene" : Campaign.WorldMap(_chapter);
+            string backdrop = _stageIndex >= 0 ? Campaign.Backdrop(_stageIndex) : Campaign.WorldMap(_chapter);
             if (_background == null) _background = _art.Place(backdrop, Vector3.zero, 1f, -40);
             else _background.sprite = _art.Sprite(backdrop);
         }
@@ -406,7 +403,6 @@ namespace AstralGuardians.Gameplay
                     _worldPanel = _returnToPrep ? WorldPanel.Prep : WorldPanel.None;
                     _returnToPrep = false;
                 }
-                else if (_enteredCampaign) ReturnToTitle();
                 else OpenDialog(ScreenDialog.Quit);
             }
             if (_stageIndex < 0 || _loading || _dialog != ScreenDialog.None) return;
@@ -461,12 +457,7 @@ namespace AstralGuardians.Gameplay
             float height = _camera.orthographicSize * 2f;
             float width = height * _camera.aspect;
             float fit = Mathf.Max(height, width / _background.sprite.bounds.size.x);
-            float age = Time.unscaledTime - _sceneEnteredAt;
-            bool title = _stageIndex < 0 && !_enteredCampaign;
-            float zoom = title ? Mathf.Lerp(1.09f, 1.02f, Mathf.SmoothStep(0f, 1f, age / 5f)) : 1f;
-            _background.transform.localScale = Vector3.one * (fit * zoom);
-            _background.transform.localPosition = title
-                ? new Vector3(Mathf.Sin(age * .23f) * .065f, 0f, 0f) : Vector3.zero;
+            _background.transform.localScale = Vector3.one * fit;
         }
 
         private void ReadPlacementPointer()
@@ -680,14 +671,6 @@ namespace AstralGuardians.Gameplay
             foreach (Texture2D map in _routePreviews.Values) Destroy(map);
         }
 
-        private void ReturnToTitle()
-        {
-            _enteredCampaign = false;
-            _worldPanel = WorldPanel.None;
-            _sceneEnteredAt = Time.unscaledTime;
-            UpdateBackdrop();
-        }
-
         private void OpenDialog(ScreenDialog dialog)
         {
             if (_dialog == ScreenDialog.None && _game != null && !_game.IsFinished)
@@ -710,7 +693,6 @@ namespace AstralGuardians.Gameplay
             if (_loading) return;
             _loading = true;
             _requestedStage = index;
-            _enteredCampaign = true;
             Time.timeScale = 1f;
             SceneManager.LoadScene(gameObject.scene.buildIndex);
         }

@@ -6,18 +6,20 @@ namespace AstralGuardians.Gameplay
     {
         private static readonly WorldPanel[] ServiceTabs =
         {
-            WorldPanel.Missions, WorldPanel.Mail, WorldPanel.Profile, WorldPanel.Patrol, WorldPanel.Runes,
-            WorldPanel.Treasure, WorldPanel.Skins, WorldPanel.Achievements, WorldPanel.Forge, WorldPanel.Tech, WorldPanel.Bestiary, WorldPanel.SeasonPass
+            WorldPanel.Profile, WorldPanel.Daily, WorldPanel.Missions, WorldPanel.Mail, WorldPanel.Leaderboard,
+            WorldPanel.SeasonPass, WorldPanel.Patrol, WorldPanel.Runes, WorldPanel.Treasure, WorldPanel.Skins,
+            WorldPanel.Achievements, WorldPanel.Forge, WorldPanel.Tech, WorldPanel.Bestiary
         };
 
         private static readonly string[] ServiceNames =
         {
-            "일일 퀘스트", "우편함", "프로필", "순찰 보상", "별빛 룬", "보물 상자", "영웅 스킨", "업적", "대장간", "타워 연구", "침식체 도감", "시즌 보상"
+            "프로필", "출석 보상", "일일 퀘스트", "우편함", "명예의 전당", "시즌 보상", "순찰 보상",
+            "별빛 룬", "보물 상자", "영웅 스킨", "업적", "대장간", "타워 연구", "침식체 도감"
         };
         private static readonly string[] ServiceArt =
         {
-            "QuestScroll", "Mail", "Leona", "PatrolClock", "RuneVoid", "RoyalChest",
-            "LeonaElite", "Trophy", "Anvil", "TechStone", "SwampSlime", "DailyGrand"
+            "Leona", "QuestChest", "QuestScroll", "Mail", "CrownGold", "DailyGrand", "PatrolClock",
+            "RuneVoid", "RoyalChest", "LeonaElite", "Trophy", "Anvil", "TechStone", "SwampSlime"
         };
         private static readonly string[] Skins = { "Leona", "LeonaElite", "LeonaShadow", "LeonaSummer" };
         private static readonly string[] SkinNames = { "새벽 기사", "황금 기사", "그림자 기사", "여름 수호자" };
@@ -129,15 +131,36 @@ namespace AstralGuardians.Gameplay
         {
             for (int i = 0; i < ServiceTabs.Length; i++)
             {
-                var card = new Rect(body.x + i % 6 * 108f, body.y + i / 6 * 151f, 101f, 142f);
-                Panel(card, new Color(.34f, .22f, .14f), Gold);
-                Image(new Rect(card.x + 9f, card.y + 10f, 83f, 96f), ServiceArt[i], Color.white);
-                Label(new Rect(card.x, card.yMax - 31f, card.width, 26f), ServiceNames[i], _center, Cream);
-                if (!Hit(card, true)) continue;
+                bool daily = ServiceTabs[i] == WorldPanel.Daily && _armory.Notices && _armory.CanClaimDaily;
+                if (!ServiceTile(ServiceTileRect(body, i), ServiceNames[i], ServiceArt[i], daily)) continue;
                 _worldPanel = ServiceTabs[i];
                 _armoryMessage = null;
                 _chestReveal = false;
+                if (_worldPanel == WorldPanel.Leaderboard) _rankPage = 0;
+                return;
             }
+
+            if (ServiceTile(ServiceTileRect(body, ServiceTabs.Length), "화면 캡처", "TrainingScroll", enabled: !_capturePending))
+            {
+                _worldPanel = WorldPanel.None;
+                RequestCapture();
+            }
+            else if (ServiceTile(ServiceTileRect(body, ServiceTabs.Length + 1), "스플래시 보기", "StageMedal"))
+            {
+                _worldPanel = WorldPanel.None;
+                ShowLaunchSplash();
+            }
+        }
+
+        private static Rect ServiceTileRect(Rect body, int index) =>
+            new(body.x + index % 6 * 108f, body.y + index / 6 * 103f, 101f, 94f);
+
+        private bool ServiceTile(Rect card, string name, string art, bool highlighted = false, bool enabled = true)
+        {
+            PaintedCard(card, new Color(.38f, .25f, .18f), highlighted);
+            Image(new Rect(card.x + 16f, card.y + 6f, 69f, 59f), art, enabled ? Color.white : Rim);
+            Label(new Rect(card.x + 4f, card.yMax - 27f, card.width - 8f, 22f), name, _center, Cream);
+            return Hit(card, enabled);
         }
 
         private void Progress(Rect rect, int value, int max)

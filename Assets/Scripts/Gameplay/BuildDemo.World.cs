@@ -101,23 +101,12 @@ namespace AstralGuardians.Gameplay
 
         private void DrawHomeHeader(BattleLayout hud, float center)
         {
-            var title = new Rect(center - 169f, 5f, 338f, 54f);
-            TitlePlaque(title, "Astral Guardians");
-            DrawWallet(center - 92f, 60f);
-            if (WorldButton(new Rect(11f, 12f, 89f, 34f), "프로필"))
-                _worldPanel = WorldPanel.Profile;
-            if (WorldButton(new Rect(11f, 53f, 89f, 36f), "출석 보상", _armory.Notices && _armory.CanClaimDaily))
-                _worldPanel = WorldPanel.Daily;
-            if (!_capturePending && WorldButton(new Rect(108f, 12f, 80f, 34f), "화면 캡처"))
-                RequestCapture();
-            if (!_capturePending && WorldButton(new Rect(108f, 53f, 80f, 36f), "시작 화면"))
-                ShowLaunchSplash();
-            if (WorldButton(new Rect(hud.Width - 115f, 12f, 104f, 34f), "메뉴"))
-                _worldPanel = WorldPanel.Services;
-            if (WorldButton(new Rect(hud.Width - 115f, 53f, 104f, 36f), "명예의 전당"))
+            TitlePlaque(new Rect(center - 137f, 8f, 274f, 47f), "Astral Guardians");
+            DrawWallet(center - 94f, 57f);
+            if (WorldButton(new Rect(hud.Width - 72f, 11f, 59f, 32f), "메뉴"))
             {
-                _rankPage = 0;
-                _worldPanel = WorldPanel.Leaderboard;
+                _armoryMessage = null;
+                _worldPanel = WorldPanel.Services;
             }
         }
 
@@ -135,26 +124,28 @@ namespace AstralGuardians.Gameplay
         private void DrawHomeNavigation(BattleLayout hud, int unlocked)
         {
             float center = hud.Width * .5f;
-            var region = new Rect(46f, 103f, 142f, 34f);
-            Panel(region, Ink, Gold);
-            Label(region, Campaign.Chapters[_chapter], _center, Cream);
-            if (WorldButton(new Rect(9f, region.y, 34f, 34f), "<", enabled: _chapter > 0)) OpenRegion(_chapter - 1);
-            if (WorldButton(new Rect(region.xMax + 3f, region.y, 34f, 34f), ">",
-                enabled: _chapter + 1 < Campaign.Chapters.Length)) OpenRegion(_chapter + 1);
+            var region = new Rect(41f, hud.Height - 48f, 119f, 33f);
+            Image(region, "CampaignPlaque", Color.white, ScaleMode.StretchToFill);
+            Label(Inset(region, 4f), Campaign.Chapters[_chapter], _center, Cream);
+            if (_chapter > 0 && WorldButton(new Rect(11f, region.y, 29f, region.height), "<"))
+                OpenRegion(_chapter - 1);
+            if (_chapter + 1 < Campaign.Chapters.Length &&
+                WorldButton(new Rect(region.xMax, region.y, 29f, region.height), ">"))
+                OpenRegion(_chapter + 1);
 
-            var nav = new Rect(center - 125f, hud.Height - 64f, 250f, 61f);
+            var nav = new Rect(center - 135f, hud.Height - 64f, 270f, 61f);
             Image(nav, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
-            if (HomeTab(new Rect(nav.x + 6f, nav.y + 4f, 77f, 51f), "영웅", CurrentHeroArt(), true))
+            if (HomeTab(new Rect(nav.x + 5f, nav.y + 4f, 83f, 51f), "HEROES", CurrentHeroArt(), true))
             {
                 _summonPage = SummonPage.Roster;
                 _worldPanel = WorldPanel.Summon;
             }
-            if (HomeTab(new Rect(nav.x + 87f, nav.y + 4f, 77f, 51f), "타워", "Cannon", false))
+            if (HomeTab(new Rect(nav.x + 94f, nav.y + 4f, 83f, 51f), "TOWERS", "Cannon", false))
                 _worldPanel = WorldPanel.Towers;
-            if (HomeTab(new Rect(nav.x + 168f, nav.y + 4f, 77f, 51f), "상점", "QuestChest", false))
+            if (HomeTab(new Rect(nav.x + 183f, nav.y + 4f, 83f, 51f), "SHOP", "QuestChest", false))
                 _worldPanel = WorldPanel.Shop;
 
-            if (WorldButton(new Rect(hud.Width - 190f, hud.Height - 58f, 176f, 48f), "전투 준비", true))
+            if (WorldButton(new Rect(hud.Width - 174f, hud.Height - 63f, 160f, 51f), "PLAY", true, style: _title))
             {
                 _selectedStage = unlocked;
                 _chapter = unlocked / Campaign.StagesPerChapter;
@@ -365,11 +356,11 @@ namespace AstralGuardians.Gameplay
                 "Glow", new Color(tone.r, tone.g, tone.b, .72f), ScaleMode.StretchToFill);
         }
 
-        private bool WorldButton(Rect rect, string text, bool gold = false, bool enabled = true)
+        private bool WorldButton(Rect rect, string text, bool gold = false, bool enabled = true, GUIStyle style = null)
         {
             Image(rect, gold ? "GoldButton" : "BlueButton", enabled ? Color.white : new Color(.54f, .58f, .61f),
                 ScaleMode.StretchToFill);
-            Label(rect, text, _center, gold && enabled ? new Color(.26f, .12f, .04f) : Cream);
+            Label(rect, text, style ?? _center, gold && enabled ? new Color(.26f, .12f, .04f) : Cream);
             return Hit(rect, enabled);
         }
     }
