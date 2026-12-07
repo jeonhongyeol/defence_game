@@ -20,6 +20,7 @@ namespace AstralGuardians.Gameplay
 
         private SpriteRenderer _sr;
         private SpriteRenderer _outerLayer;
+        internal float HitRadius { get; private set; } = .45f;
         private float _slowMultiplier = 1f;
         private float _slowTimer = 0f;
 
@@ -70,7 +71,9 @@ namespace AstralGuardians.Gameplay
             }
             Vector3 position = PathManager.Instance.GetPointAtDistance(DistanceTravelled);
             if (BattleArt.Active != null)
-                position.y += Mathf.Sin(Time.time * 5f + DistanceTravelled * .9f) * (currentType == BloomType.Moab ? .09f : .04f);
+                position.y += Mathf.Sin(Time.time * 5f + DistanceTravelled * .8f) * (currentType == BloomType.Moab ? .11f : .075f);
+            if (BattleArt.Active != null)
+                position.y += .11f;
             transform.position = position;
         }
 
@@ -90,6 +93,7 @@ namespace AstralGuardians.Gameplay
 
             if (currentHp <= 0)
             {
+                BattleArt.Active?.Sound?.Play(currentType == BloomType.Moab ? SoundCue.Impact : SoundCue.Pop, transform.position.x);
                 BattleArt.Active?.Impact(transform.position, _sr != null ? _sr.color : Color.white,
                     currentType == BloomType.Moab ? .75f : .27f);
                 PoolManager.Instance.Spawn("PopEffect", transform.position, Quaternion.identity);
@@ -108,8 +112,10 @@ namespace AstralGuardians.Gameplay
                 if (currentType == BloomType.Moab)
                 {
                     BattleArt.Active?.Profile?.TrackDefeat();
-                    for (int i = 0; i < 4; i++)
-                        SpawnChild(BloomType.Ceramic, DistanceTravelled - (i * 0.2f));
+                    bool scout = TryGetComponent(out BossBloomBehaviour boss) && boss.bossType == BossType.Scout;
+                    int count = scout ? 3 : 4;
+                    for (int i = 0; i < count; i++)
+                        SpawnChild(scout ? BloomType.Blue : BloomType.Ceramic, DistanceTravelled - i * .31f);
                     PoolManager.Instance.Despawn("Bloom", gameObject);
                     return;
                 }
@@ -153,7 +159,9 @@ namespace AstralGuardians.Gameplay
             _sr.sprite = art.Sprite(name);
             if (!boss) art.Profile?.DiscoverEnemy(DiscoveryKey(name, currentType));
             _sr.drawMode = SpriteDrawMode.Sliced;
-            float height = boss ? (name == "Ignis" ? 1.14f : .83f) : currentType >= BloomType.Ceramic ? .63f : .50f;
+            float height = boss ? (name == "Ignis" ? 1.19f : 1.04f) :
+                currentType >= BloomType.Ceramic ? 1.03f : currentType == BloomType.Lead ? .98f : .87f;
+            HitRadius = boss ? .78f : .53f;
             _sr.size = new Vector2(_sr.sprite.bounds.size.x * height, height);
             tint = name == "Bloom" ? Color.Lerp(tint, Color.white, .32f) : Color.white;
             if (boss && TryGetComponent(out BossBloomBehaviour behaviour))
@@ -167,11 +175,28 @@ namespace AstralGuardians.Gameplay
             _sr.color = tint;
             if (_outerLayer == null) return;
 
-            _outerLayer.enabled = !boss && name == "Bloom" && currentType >= BloomType.Blue && currentType <= BloomType.Pink;
-            _outerLayer.color = new Color(.42f, .68f, 1f, tint.a * .86f);
+            _outerLayer.enabled = !boss && name.StartsWith("Balloon", System.StringComparison.Ordinal) &&
+                currentType >= BloomType.Blue && currentType <= BloomType.Pink;
+            if (_outerLayer.enabled)
+            {
+                _outerLayer.sprite = art.Sprite(BalloonArt((BloomType)((int)currentType - 1)));
+                _outerLayer.transform.localScale = Vector3.one * (height * .90f);
+                _outerLayer.transform.localPosition = new Vector3(-.095f, -.11f);
+                _outerLayer.color = new Color(1f, 1f, 1f, tint.a * .88f);
+            }
         }
         internal static string DiscoveryKey(string artwork, BloomType type) =>
-            artwork == "Bloom" ? $"{artwork}:{type}" : artwork;
+            artwork == "BalloonBanded" ? "Armored" :
+            artwork.StartsWith("Balloon", System.StringComparison.Ordinal) ? $"Bloom:{type}" : artwork;
+
+        internal static string BalloonArt(BloomType type) => type switch
+        {
+            BloomType.Red => "BalloonRed",
+            BloomType.Blue => "BalloonBlue",
+            BloomType.Green => "BalloonGreen",
+            BloomType.Yellow => "BalloonYellow",
+            _ => "BalloonPink"
+        };
 
         internal static string ArtworkFor(BloomType type, int stage, bool camo)
         {
@@ -187,10 +212,10 @@ namespace AstralGuardians.Gameplay
             }
             return type switch
             {
-                BloomType.Lead => stage >= 3 ? "StormBloom" : "Armored",
+                BloomType.Lead => stage >= 3 ? "StormBloom" : "BalloonBanded",
                 BloomType.Ceramic => stage >= 6 ? "CrystalBloom" : "Ceramic",
                 BloomType.Moab => "Cluster",
-                _ => "Bloom"
+                _ => BalloonArt(type)
             };
         }
     }

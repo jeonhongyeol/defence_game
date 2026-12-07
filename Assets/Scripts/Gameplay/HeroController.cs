@@ -107,6 +107,7 @@ namespace AstralGuardians.Gameplay
                 renderer.flipX = target.transform.position.x < transform.position.x;
             BattleArt.Active?.Attack(target.transform.position, transform.position,
                 BattleArt.AttackColor(dmgType), false);
+            BattleArt.Active?.Sound?.Play(BattleSound.CueFor(dmgType), transform.position.x);
             target.TakeDamage(finalDamage, dmgType);
             GainExperience(finalDamage * 2.5f);
         }
@@ -128,6 +129,7 @@ namespace AstralGuardians.Gameplay
         {
             if (Skill1Remaining > 0f) return;
             Skill1Remaining = skill1Cooldown;
+            BattleArt.Active?.Sound?.Play(SoundCue.Magic, transform.position.x);
 
             switch (heroId)
             {
@@ -155,6 +157,7 @@ namespace AstralGuardians.Gameplay
         {
             if (Skill2Remaining > 0f || currentLevel < skill2UnlockLevel) return;
             Skill2Remaining = skill2Cooldown;
+            BattleArt.Active?.Sound?.Play(SoundCue.Magic, transform.position.x);
 
             switch (heroId)
             {

@@ -7,6 +7,16 @@ namespace AstralGuardians.Gameplay
 {
     public sealed partial class BuildDemo : MonoBehaviour
     {
+        private static readonly Vector3[] OpeningRoute =
+        {
+            new(-8.65f, -.66f), new(-6.45f, -.72f), new(-5.15f, .26f), new(-3.85f, 1.78f),
+            new(-1.72f, 2.30f), new(.54f, 1.88f), new(1.32f, .75f), new(.07f, -.14f),
+            new(-2.17f, -.20f), new(-3.10f, -1.48f), new(-2.13f, -2.50f), new(.20f, -2.45f),
+            new(2.24f, -1.94f), new(4.00f, -.83f), new(4.23f, .66f)
+        };
+        private static readonly Vector3 OpeningHero = new(-.72f, .89f);
+        private static readonly Vector3 OpeningSecondTower = new(2.3f, .03f);
+
         private static readonly Vector3[][] Routes =
         {
             new Vector3[] { new(-7.55f, -.85f), new(-5.7f, -.75f), new(-4.5f, 1.35f), new(-2.45f, 2.12f),
@@ -54,6 +64,8 @@ namespace AstralGuardians.Gameplay
         private int _clearGold;
         private int _clearGems;
         private float _combatSeconds;
+        private float _openingCountdown;
+        private float RoadWidth => _stageIndex == 0 ? 1.17f : 1.02f;
         private float _nextAutoWave;
         private int[] _equippedTowers;
         private static readonly string[] HeroNames = { "레오나", "실비아", "볼트", "아르카나" };
@@ -167,9 +179,16 @@ namespace AstralGuardians.Gameplay
                 _clearGems = Mathf.Max(0, _starsEarned - previous) * 6;
                 Campaign.SaveClear(_stageIndex, _game.CurrentLives);
                 _armory.TrackWin(_stageIndex, _starsEarned, previous, _combatSeconds);
+                _sound.SetMusic(MusicMode.World);
+                _sound.Play(SoundCue.Win);
             });
             _game.onGameOver = new UnityEvent();
-            _game.onGameOver.AddListener(CancelPlacement);
+            _game.onGameOver.AddListener(() =>
+            {
+                CancelPlacement();
+                _sound.SetMusic(MusicMode.World);
+                _sound.Play(SoundCue.Loss);
+            });
 
             var pool = gameObject.AddComponent<PoolManager>();
             Vector3[] route = RouteForStage(_stageIndex);
@@ -192,12 +211,17 @@ namespace AstralGuardians.Gameplay
             {
                 _armory.TrackWave(_spawner.CompletedWaves);
                 _nextAutoWave = Time.unscaledTime + 3f;
+                _sound.SetMusic(MusicMode.World);
                 if (!_game.IsFinished) _game.AddGold(_armory.ResearchRank(3) * 12);
             });
             _spawner.onWaveStarted = new UnityEvent();
             _spawner.onWaveStarted.AddListener(() =>
             {
+                _openingCountdown = 0f;
                 _bossName = null;
+                bool bossWave = _spawner.WarningBoss != BossType.None;
+                _sound.SetMusic(bossWave ? MusicMode.Boss : MusicMode.Battle);
+                _sound.Play(bossWave ? SoundCue.Alert : SoundCue.Wave);
                 _waveBannerUntil = Time.unscaledTime + 1.25f;
                 _art.Impact(route[0] + Vector3.right * .5f, new Color(.50f, .84f, 1f), .65f);
             });
@@ -208,6 +232,9 @@ namespace AstralGuardians.Gameplay
             PlaceTower(_starterPosition, _armory.IsEquipped(starter) ? starter : _equippedTowers[0]);
             if (_stageIndex == 0)
             {
+                _openingCountdown = 3.5f;
+                int second = _armory.IsEquipped(2) ? 2 : _equippedTowers[_equippedTowers.Length - 1];
+                PlaceTower(OpeningSecondTower, second);
                 ShowNotice("수호자를 길 옆 잔디로 끌어 배치하세요.");
                 _noticeUntil = Time.unscaledTime + 5f;
             }
@@ -219,6 +246,7 @@ namespace AstralGuardians.Gameplay
 
         private static Vector3[] RouteForStage(int index)
         {
+            if (index == 0) return OpeningRoute;
             if (index < 9)
                 return System.Array.ConvertAll(Routes[index / 3], point => StagePoint(point, index % 3));
 
@@ -272,7 +300,7 @@ namespace AstralGuardians.Gameplay
             _path.SetWaypoints(points);
             if (_stageIndex < 9)
             {
-                _heroPosition = StagePoint(HeroPositions[_stageIndex / 3], _stageIndex % 3);
+                _heroPosition = _stageIndex == 0 ? OpeningHero : StagePoint(HeroPositions[_stageIndex / 3], _stageIndex % 3);
                 _starterPosition = StagePoint(StarterPositions[_stageIndex / 3], _stageIndex % 3);
             }
             else
@@ -280,25 +308,7 @@ namespace AstralGuardians.Gameplay
                 _heroPosition = FindOpenGround(-.9f, Vector3.positiveInfinity);
                 _starterPosition = FindOpenGround(-4.5f, _heroPosition);
             }
-            int sections = Mathf.CeilToInt(_path.TotalPathLength / .86f);
-            Sprite cobble = _art.Sprite("Stone");
-            for (int i = 0; i < sections; i++)
-            {
-                Vector3 from = _path.GetPointAtDistance(_path.TotalPathLength * i / sections);
-                Vector3 to = _path.GetPointAtDistance(_path.TotalPathLength * (i + 1) / sections);
-                Vector3 midpoint = (from + to) * .5f;
-                Vector3 delta = to - from;
-                float angle = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
-                var paving = _art.Place("Stone", midpoint, 1f, -15);
-                paving.transform.localScale = new Vector3((delta.magnitude + .085f) / cobble.bounds.size.x,
-                    .68f + (i % 3) * .025f, 1f);
-                paving.transform.rotation = Quaternion.Euler(0f, 0f, angle);
-                paving.flipX = i % 2 == 0;
-                paving.color = Color.Lerp(Color.white, new Color(.69f, .76f, .69f), (i % 5) * .11f);
-                var shadow = _art.Shadow(midpoint, 1.12f);
-                shadow.sortingOrder = -16;
-                shadow.transform.rotation = paving.transform.rotation;
-            }
+            BattleRoad.Create(_art, _path, RoadWidth);
             _art.Place("Glow", route[^1], 2.3f, -11).color = new Color(.25f, .85f, 1f, .72f);
             _coreVisual = _art.Place("Core", route[^1] + Vector3.up * .08f, 1.45f, 4);
             for (int i = 0; i < _motes.Length; i++)
@@ -313,7 +323,8 @@ namespace AstralGuardians.Gameplay
                 float shift = Mathf.Sin((_stageIndex + 1) * (i + 1) * 1.71f);
                 Vector3 position = scenery[i] + new Vector3(shift * .55f, shift * .23f);
                 if (_path.OverlapsPath(position, .9f) || (position - _heroPosition).sqrMagnitude < 1.5f ||
-                    (position - _starterPosition).sqrMagnitude < 1.2f) continue;
+                    (position - _starterPosition).sqrMagnitude < 1.2f ||
+                    (_stageIndex == 0 && (position - OpeningSecondTower).sqrMagnitude < 1.2f)) continue;
                 _landmarks.Add(position);
                 _art.Shadow(position + Vector3.down * .26f, .87f);
                 _art.Place(landmark, position, .88f + .04f * step, 3).flipX = i % 2 != 0;
@@ -336,7 +347,7 @@ namespace AstralGuardians.Gameplay
         private void SetUpHero()
         {
             Vector3 position = _heroPosition;
-            var renderer = _art.Place(CurrentHeroArt(), position, 1.23f, 13);
+            var renderer = _art.Place(CurrentHeroArt(), position, 1.51f, 13);
             _art.Shadow(position + Vector3.down * .43f, 1.05f, renderer.transform);
             _hero = renderer.gameObject.AddComponent<HeroController>();
             _hero.heroId = _armory.SelectedHero;
@@ -360,6 +371,7 @@ namespace AstralGuardians.Gameplay
         {
             FrameBattlefield();
             AnimateScenery();
+            _sound.SetPaused(_game != null && _game.IsPaused);
             if (_loading) return;
             if (Input.GetKeyDown(KeyCode.F12)) RequestCapture();
             if (LaunchSplashVisible) return;
@@ -383,6 +395,12 @@ namespace AstralGuardians.Gameplay
                 return;
             }
 
+            if (_openingCountdown > 0f)
+            {
+                _openingCountdown -= Time.unscaledDeltaTime;
+                if (_openingCountdown <= 0f && _spawner.CompletedWaves == 0 && !_spawner.IsSpawning)
+                    _spawner.StartNextWave();
+            }
             if (_spawner.IsSpawning) _combatSeconds += Time.deltaTime;
             if (_armory.AutoWave && !_spawner.IsSpawning && _spawner.CompletedWaves > 0 &&
                 Time.unscaledTime >= _nextAutoWave)
@@ -573,7 +591,7 @@ namespace AstralGuardians.Gameplay
         private bool CanPlace(Vector3 position)
         {
             if (position.x < -6.95f || position.x > 4.8f || Mathf.Abs(position.y) > 2.96f) return false;
-            if (_path.OverlapsPath(position, .72f) || (position - _heroPosition).sqrMagnitude < .85f * .85f) return false;
+            if (_path.OverlapsPath(position, RoadWidth * .5f + .34f) || (position - _heroPosition).sqrMagnitude < .85f * .85f) return false;
             foreach (Vector3 landmark in _landmarks)
                 if ((position - landmark).sqrMagnitude < .78f * .78f) return false;
             foreach (var tower in TowerController.ActiveTowers)
@@ -648,7 +666,7 @@ namespace AstralGuardians.Gameplay
 
         private void PlaceTower(Vector3 position, int type)
         {
-            var actor = _art.Place(ArmoryTowerArt(type), position, .99f, 12);
+            var actor = _art.Place(ArmoryTowerArt(type), position, 1.27f, 12);
             _art.Shadow(position + Vector3.down * .35f, .9f, actor.transform);
             actor.gameObject.SetActive(false);
             var tower = actor.gameObject.AddComponent<TowerController>();

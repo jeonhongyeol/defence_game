@@ -103,6 +103,7 @@ namespace AstralGuardians.Gameplay
                 {
                     foreach (var bloom in BloomEntity.ActiveBlooms)
                         bloom.ApplySlow(0f, 3.5f);
+                    _sound.Play(SoundCue.Ice, _heroPosition.x);
                     _art.FrostNova(_heroPosition, 3.6f);
                 }
                 else
@@ -112,6 +113,7 @@ namespace AstralGuardians.Gameplay
                     foreach (var bloom in _meteorTargets)
                         if (bloom != null && bloom.gameObject.activeInHierarchy)
                             bloom.TakeDamage(16, DamageType.Fire);
+                    _sound.Play(SoundCue.Cannon, _heroPosition.x);
                     _art.Impact(_heroPosition, BattleArt.AttackColor(DamageType.Fire), 4f);
                 }
             }

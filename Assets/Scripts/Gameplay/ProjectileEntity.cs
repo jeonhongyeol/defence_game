@@ -108,13 +108,14 @@ namespace AstralGuardians.Gameplay
                 Vector3 offset = bloom.transform.position - previousPosition;
                 float fraction = stepSquared > 0f ? Mathf.Clamp01(Vector3.Dot(offset, step) / stepSquared) : 0f;
                 Vector3 hitPosition = previousPosition + step * fraction;
-                if ((bloom.transform.position - hitPosition).sqrMagnitude <= 0.45f * 0.45f)
+                if ((bloom.transform.position - hitPosition).sqrMagnitude <= bloom.HitRadius * bloom.HitRadius)
                 {
                     _hitBlooms.Add(bloom);
 
                     if (_style == ProjectileStyle.ExplosiveShell)
                     {
                         BattleArt.Active?.Impact(hitPosition, BattleArt.AttackColor(DamageType.Explosion), _splashRadius);
+                        BattleArt.Active?.Sound?.Play(SoundCue.Impact, hitPosition.x);
                         TriggerAreaEffect(hitPosition, _splashRadius, false);
                         PoolManager.Instance.Despawn("Projectile", gameObject);
                         return;

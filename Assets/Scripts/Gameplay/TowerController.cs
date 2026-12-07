@@ -106,6 +106,7 @@ namespace AstralGuardians.Gameplay
                 else if (renderer != null) renderer.flipX = dir.x < 0f;
                 BattleArt.Active?.Attack(muzzle, target.transform.position, BattleArt.AttackColor(dmgType),
                     archetype == TowerArchetype.Cannon);
+                BattleArt.Active?.Sound?.Play(BattleSound.CueFor(dmgType), muzzle.x);
                 proj.Launch(style, muzzle, dir, 14f, damage, pierceCount, splashRadius, attackRange, dmgType);
                 PopCount += damage;
             }

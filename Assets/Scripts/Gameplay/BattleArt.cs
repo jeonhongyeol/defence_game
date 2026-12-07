@@ -91,7 +91,6 @@ namespace AstralGuardians.Gameplay
 
         internal void Impact(Vector3 position, Color tint, float radius)
         {
-            Sound?.Effect();
             Emit("Ring", position, tint, radius, radius * 2.9f, .4f, Vector3.zero, 0f);
             Emit("Glow", position, tint, radius * 1.7f, radius * 2f, .32f, Vector3.zero, 0f);
             for (int i = 0; i < 5; i++)

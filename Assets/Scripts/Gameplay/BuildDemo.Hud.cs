@@ -29,13 +29,17 @@ namespace AstralGuardians.Gameplay
                 Origin = new Vector2(safe.xMin, Screen.height - safe.yMax);
                 Width = safe.width / Scale;
                 Height = safe.height / Scale;
-                Dock = new Rect(Width - 114f, (Height - 350f) * .5f + 14f, 100f, 350f);
+                Dock = new Rect(Width - 114f, 56f, 100f, Mathf.Min(350f, Height - 116f));
             }
 
             public Vector2 ToHud(Vector2 screen) =>
                 (new Vector2(screen.x, Screen.height - screen.y) - Origin) / Scale;
 
-            public Rect Card(int index) => new(Dock.x + 8f, Dock.y + 35f + index * 74f, Dock.width - 16f, 68f);
+            public Rect Card(int index)
+            {
+                float step = (Dock.height - 41f) / TowerTypes.Length;
+                return new Rect(Dock.x + 8f, Dock.y + 32f + index * step, Dock.width - 16f, step - 4f);
+            }
 
             public int TowerAt(Vector2 hud)
             {
@@ -46,7 +50,7 @@ namespace AstralGuardians.Gameplay
 
             public bool BlocksField(Vector2 hud) =>
                 hud.x < 0f || hud.y < 62f || hud.x > Width || hud.y > Height ||
-                Dock.Contains(hud) || (hud.x < 219f && hud.y > Height - 111f) ||
+                Dock.Contains(hud) || (hud.x < 219f && hud.y > Height - 142f) ||
                 (hud.x > Width - 239f && hud.y > Height - 60f);
         }
 
@@ -179,8 +183,9 @@ namespace AstralGuardians.Gameplay
             DrawStat(new Rect(12f, 14f, 86f, 31f), "Heart", _game.CurrentLives.ToString(), Cream);
             DrawStat(new Rect(105f, 14f, 91f, 31f), "Coin", _game.CurrentGold.ToString(), Gold);
             float center = hud.Width * .5f;
-            Brand(new Rect(center - 154f, 6f, 308f, 38f));
-            var mission = new Rect(center - 166f, 44f, 332f, 20f);
+            float headingWidth = Mathf.Min(324f, hud.Width - 478f);
+            Brand(new Rect(center - headingWidth * .5f, 6f, headingWidth, 38f));
+            var mission = new Rect(center - headingWidth * .5f, 44f, headingWidth, 20f);
             Panel(mission, Ink, Rim);
             Label(mission, Campaign.Stages[_stageIndex].Objective, _center, Cream);
 
@@ -201,7 +206,8 @@ namespace AstralGuardians.Gameplay
             DrawBattleBoosters(hud);
 
             if (WorldButton(new Rect(hud.Width - 238f, hud.Height - 49f, 133f, 36f),
-                _spawner.IsSpawning ? "전투 중" : "웨이브 시작", true, !_spawner.IsSpawning && !_game.IsPaused))
+                _spawner.IsSpawning ? "전투 중" : _openingCountdown > 0f
+                    ? $"시작 {Mathf.CeilToInt(_openingCountdown)}초" : "웨이브 시작", true, !_spawner.IsSpawning && !_game.IsPaused))
                 _spawner.StartNextWave();
             if (Button(new Rect(hud.Width - 98f, hud.Height - 49f, 85f, 36f), "작전실", Ink))
                 OpenDialog(ScreenDialog.ExitBattle);
@@ -230,7 +236,7 @@ namespace AstralGuardians.Gameplay
                 Color tone = TowerColors[i];
                 Color border = _dragTower == i ? new Color(.72f, 1f, .46f) : Color.Lerp(tone, Cream, .51f);
                 Panel(card, Color.Lerp(tone, Ink, .20f), border);
-                Image(new Rect(card.x + 4f, card.y + 1f, card.width - 8f, 49f), ArmoryTowerArt(i),
+                Image(new Rect(card.x + 4f, card.y + 1f, card.width - 8f, card.height - 19f), ArmoryTowerArt(i),
                     _game.CurrentGold >= TowerCosts[i] ? Color.white : new Color(.80f, .80f, .80f));
                 Fill(new Rect(card.x + 2f, card.yMax - 19f, card.width - 4f, 17f), new Color(.17f, .11f, .06f), 4f);
                 Label(new Rect(card.x, card.yMax - 20f, card.width, 19f),

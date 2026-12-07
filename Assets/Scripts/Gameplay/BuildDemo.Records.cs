@@ -109,12 +109,12 @@ namespace AstralGuardians.Gameplay
         {
             new EnemyEntry[]
             {
-                new("붉은 침식체", "Bloom", "Bloom:Red", "1", "2.5", "일반", "한 겹으로 이루어진 기본 침식체입니다.", "Archer", new Color(1f, .34f, .34f)),
-                new("푸른 침식체", "Bloom", "Bloom:Blue", "1", "3.2", "일반", "외피가 깨지면 붉은 침식체로 바뀝니다.", "Archer", new Color(.42f, .73f, 1f)),
-                new("녹색 침식체", "Bloom", "Bloom:Green", "1", "4.0", "일반", "외피가 깨지면 푸른 침식체로 바뀝니다.", "FrostShot", new Color(.52f, 1f, .34f)),
-                new("노란 침식체", "Bloom", "Bloom:Yellow", "1", "5.2", "일반", "빠르게 접근합니다. 빙결로 통과 시간을 늘릴 수 있습니다.", "FrostShot", new Color(1f, .89f, .30f)),
-                new("분홍 침식체", "Bloom", "Bloom:Pink", "1", "6.5", "일반", "일반 침식체 중 가장 빠릅니다.", "FrostShot", new Color(1f, .53f, .83f)),
-                new("철갑 침식체", "Armored", "Armored", "1", "2.2", "철갑", "화살·빙결 피해에 면역입니다. 포수나 마법사를 배치하세요.", "Cannon"),
+                new("붉은 침식체", "BalloonRed", "Bloom:Red", "1", "2.5", "일반", "한 겹으로 이루어진 기본 침식체입니다.", "Archer"),
+                new("푸른 침식체", "BalloonBlue", "Bloom:Blue", "1", "3.2", "일반", "외피가 깨지면 붉은 침식체로 바뀝니다.", "Archer"),
+                new("녹색 침식체", "BalloonGreen", "Bloom:Green", "1", "4.0", "일반", "외피가 깨지면 푸른 침식체로 바뀝니다.", "FrostShot"),
+                new("노란 침식체", "BalloonYellow", "Bloom:Yellow", "1", "5.2", "일반", "빠르게 접근합니다. 빙결로 통과 시간을 늘릴 수 있습니다.", "FrostShot"),
+                new("분홍 침식체", "BalloonPink", "Bloom:Pink", "1", "6.5", "일반", "일반 침식체 중 가장 빠릅니다.", "FrostShot"),
+                new("철갑 침식체", "BalloonBanded", "Armored", "1", "2.2", "철갑", "화살·빙결 피해에 면역입니다. 포수나 마법사를 배치하세요.", "Cannon"),
                 new("세라믹 침식체", "Ceramic", "Ceramic", "10", "4.5", "분열", "외피가 깨지면 분홍 침식체 둘로 갈라집니다.", "ShellShot")
             },
             new EnemyEntry[]
@@ -128,6 +128,7 @@ namespace AstralGuardians.Gameplay
             },
             new EnemyEntry[]
             {
+                new("정찰 비행선", "Airship", "ScoutAirship", "60", "0.9", "비행선", "격파하면 푸른 침식체 셋으로 갈라집니다.", "Cannon"),
                 new("아이어노스", "Airship", "Airship", "스테이지별", "0.9", "회복", "시간이 지나면 체력을 회복합니다. 화력을 집중하세요.", "CannonElite"),
                 new("볼텍스", "StormShip", "StormShip", "스테이지별", "1.35", "돌풍", "돌풍이 시작되면 가속하고 주변 타워의 연사가 늦어집니다.", "FrostShot"),
                 new("글라키에스", "GlacierShip", "GlacierShip", "스테이지별", "0.9", "빙결", "분열체를 부르고 가까운 타워를 얼립니다. 화력을 나눠 배치하세요.", "ShellShot"),

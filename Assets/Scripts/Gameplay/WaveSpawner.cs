@@ -82,14 +82,17 @@ namespace AstralGuardians.Gameplay
             IsSpawning = true;
             int displayWave = index + 1;
             GameManager.Instance.AdvanceWave(displayWave);
-            onWaveStarted?.Invoke();
-
             WaveDefinition def = index < waves.Count ? waves[index] : GenerateProceduralWave(displayWave);
             var bossGroup = def.groups.Find(group => group.bossType != BossType.None);
-            if (_finiteStage && bossGroup != null)
+            bool showWarning = _finiteStage && bossGroup != null;
+            if (showWarning)
             {
                 WarningBoss = bossGroup.bossType;
                 WarningRemaining = BossWarningDuration;
+            }
+            onWaveStarted?.Invoke();
+            if (showWarning)
+            {
                 while (WarningRemaining > 0f)
                 {
                     yield return null;
