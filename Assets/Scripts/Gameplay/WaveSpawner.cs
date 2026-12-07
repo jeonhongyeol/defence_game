@@ -18,6 +18,7 @@ namespace AstralGuardians.Gameplay
         public bool isRegrow = false;
         public BossType bossType = BossType.None;
         public int bossHp = 2500;
+        public bool bossBreachFailsStage;
     }
 
     [Serializable]
@@ -44,7 +45,17 @@ namespace AstralGuardians.Gameplay
         public UnityEvent onWaveCompleted;
         public UnityEvent<BossType> onBossSpawned;
 
-        private bool _isSpawning;
+        public bool IsSpawning { get; private set; }
+        public int CompletedWaves => _currentWaveIndex;
+
+        private bool _finiteStage;
+
+        internal void ConfigureStage(List<WaveDefinition> stageWaves)
+        {
+            waves = stageWaves;
+            _finiteStage = true;
+        }
+
         private int _currentWaveIndex;
 
         private void Start()
@@ -56,13 +67,14 @@ namespace AstralGuardians.Gameplay
 
         public void StartNextWave()
         {
-            if (_isSpawning) return;
+            if (IsSpawning || GameManager.Instance.IsFinished ||
+                (_finiteStage && _currentWaveIndex >= waves.Count)) return;
             StartCoroutine(RunWaveRoutine(_currentWaveIndex));
         }
 
         private IEnumerator RunWaveRoutine(int index)
         {
-            _isSpawning = true;
+            IsSpawning = true;
             int displayWave = index + 1;
             GameManager.Instance.AdvanceWave(displayWave);
             onWaveStarted?.Invoke();
@@ -84,12 +96,15 @@ namespace AstralGuardians.Gameplay
             while (BloomEntity.ActiveBlooms.Count > 0)
                 yield return new WaitForSeconds(0.25f);
 
-            _isSpawning = false;
+            IsSpawning = false;
             _currentWaveIndex++;
 
             GameManager.Instance.AddGold(def.clearBonusGold);
             if (HeroController.ActiveHero != null)
                 HeroController.ActiveHero.OnWaveCompletedBonus();
+
+            if (_finiteStage && _currentWaveIndex == waves.Count)
+                GameManager.Instance.CompleteStage();
 
             onWaveCompleted?.Invoke();
 
@@ -111,7 +126,7 @@ namespace AstralGuardians.Gameplay
             if (group.bossType != BossType.None)
             {
                 if (bossComp == null) bossComp = obj.AddComponent<BossBloomBehaviour>();
-                bossComp.SetupBoss(group.bossType, group.bossHp);
+                bossComp.SetupBoss(group.bossType, group.bossHp, group.bossBreachFailsStage);
                 onBossSpawned?.Invoke(group.bossType);
             }
             else if (bossComp != null)

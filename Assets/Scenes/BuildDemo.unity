@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 1001}
   - component: {fileID: 1002}
   m_Layer: 0
-  m_Name: Build Demo
+  m_Name: Campaign
   m_TagString: Untagged
   m_IsActive: 1
 --- !u!4 &1001

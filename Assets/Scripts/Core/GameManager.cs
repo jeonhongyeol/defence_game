@@ -25,6 +25,22 @@ namespace AstralGuardians.Core
         public int TotalWaves => totalWaves;
         public bool IsFastForward { get; private set; }
         public bool IsPaused { get; private set; }
+        public bool IsStageClear { get; private set; }
+        public bool IsFinished => IsStageClear || CurrentLives <= 0;
+
+        internal void ConfigureStage(int lives, int gold, int waveCount)
+        {
+            CurrentLives = lives;
+            CurrentGold = gold;
+            totalWaves = waveCount;
+        }
+
+        internal void CompleteStage()
+        {
+            if (IsFinished) return;
+            IsStageClear = true;
+            onStageClear?.Invoke();
+        }
 
         private void Awake()
         {
@@ -57,6 +73,7 @@ namespace AstralGuardians.Core
 
         public void TakeCoreDamage(int damage)
         {
+            if (IsFinished) return;
             CurrentLives = Mathf.Max(0, CurrentLives - damage);
             onLivesChanged?.Invoke(CurrentLives);
 
@@ -77,13 +94,14 @@ namespace AstralGuardians.Core
 
         public void ToggleFastForward()
         {
-            if (IsPaused) return;
+            if (IsPaused || IsFinished) return;
             IsFastForward = !IsFastForward;
             Time.timeScale = IsFastForward ? 2.0f : 1.0f;
         }
 
         public void SetPaused(bool pause)
         {
+            if (IsFinished) return;
             IsPaused = pause;
             Time.timeScale = pause ? 0f : (IsFastForward ? 2.0f : 1.0f);
         }

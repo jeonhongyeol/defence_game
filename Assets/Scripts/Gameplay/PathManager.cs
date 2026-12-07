@@ -22,11 +22,10 @@ namespace AstralGuardians.Gameplay
             BuildLookupTable();
         }
 
-        internal void SetWaypoints(Transform start, Transform end)
+        internal void SetWaypoints(IEnumerable<Transform> points)
         {
             waypoints.Clear();
-            waypoints.Add(start);
-            waypoints.Add(end);
+            waypoints.AddRange(points);
             BuildLookupTable();
         }
 

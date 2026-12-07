@@ -45,6 +45,8 @@ namespace AstralGuardians.Gameplay
 
         private void Update()
         {
+            if (Time.timeScale == 0f) return;
+            Vector3 previousPosition = transform.position;
             _elapsed += Time.deltaTime;
 
             if (_style == ProjectileStyle.CurvedBoomerang)
@@ -71,27 +73,32 @@ namespace AstralGuardians.Gameplay
                 }
             }
 
-            CheckCollisions();
+            CheckCollisions(previousPosition);
         }
 
-        private void CheckCollisions()
+        private void CheckCollisions(Vector3 previousPosition)
         {
             _buffer.Clear();
             _buffer.AddRange(BloomEntity.ActiveBlooms);
 
+            Vector3 step = transform.position - previousPosition;
+            float stepSquared = step.sqrMagnitude;
             foreach (var bloom in _buffer)
             {
                 if (bloom == null || !bloom.gameObject.activeInHierarchy) continue;
                 int id = bloom.GetInstanceID();
                 if (_hitIds.Contains(id)) continue;
 
-                if (Vector3.Distance(transform.position, bloom.transform.position) <= 0.45f)
+                Vector3 offset = bloom.transform.position - previousPosition;
+                float fraction = stepSquared > 0f ? Mathf.Clamp01(Vector3.Dot(offset, step) / stepSquared) : 0f;
+                Vector3 hitPosition = previousPosition + step * fraction;
+                if ((bloom.transform.position - hitPosition).sqrMagnitude <= 0.45f * 0.45f)
                 {
                     _hitIds.Add(id);
 
                     if (_style == ProjectileStyle.ExplosiveShell)
                     {
-                        TriggerAreaEffect(transform.position, _splashRadius, false);
+                        TriggerAreaEffect(hitPosition, _splashRadius, false);
                         PoolManager.Instance.Despawn("Projectile", gameObject);
                         return;
                     }

@@ -30,6 +30,18 @@ namespace AstralGuardians.Gameplay
         public TargetPriority Priority { get; private set; } = TargetPriority.First;
 
         private float _cooldown;
+        private float _jammedUntil;
+        private float _slowedUntil;
+
+        internal void Jam(float duration)
+        {
+            _jammedUntil = Mathf.Max(_jammedUntil, Time.time + duration);
+        }
+
+        internal void SlowAttacks(float duration)
+        {
+            _slowedUntil = Mathf.Max(_slowedUntil, Time.time + duration);
+        }
 
         private void OnEnable()
         {
@@ -41,7 +53,9 @@ namespace AstralGuardians.Gameplay
 
         private void Update()
         {
-            _cooldown -= Time.deltaTime;
+            if (Time.timeScale == 0f || Time.time < _jammedUntil) return;
+
+            _cooldown -= Time.deltaTime / (Time.time < _slowedUntil ? 1.5f : 1f);
             if (_cooldown > 0f) return;
 
             BloomEntity target = AcquireTarget();
@@ -94,16 +108,16 @@ namespace AstralGuardians.Gameplay
             if (pathTiers[pathIndex] >= 5) return true;
 
             int activePaths = 0;
-            bool hasTier3OrAbove = false;
+            bool anotherPathHasTier3OrAbove = false;
 
             for (int i = 0; i < 3; i++)
             {
                 if (pathTiers[i] > 0) activePaths++;
-                if (pathTiers[i] >= 3) hasTier3OrAbove = true;
+                if (i != pathIndex && pathTiers[i] >= 3) anotherPathHasTier3OrAbove = true;
             }
 
             if (pathTiers[pathIndex] == 0 && activePaths >= 2) return true;
-            if (hasTier3OrAbove && pathTiers[pathIndex] == 2) return true;
+            if (anotherPathHasTier3OrAbove && pathTiers[pathIndex] == 2) return true;
             return false;
         }
 

@@ -17,19 +17,32 @@ namespace AstralGuardians.Gameplay
         private BloomEntity _bloom;
         private float _skillTimer;
         private int _lastSkullThreshold = 4;
+        private Vector3 _originalScale;
+
+        internal bool BreachFailsStage { get; private set; }
 
         private void Awake() => _bloom = GetComponent<BloomEntity>();
 
-        public void SetupBoss(BossType type, int hp)
+        public void SetupBoss(BossType type, int hp, bool breachFailsStage = false)
         {
             bossType = type;
+            BreachFailsStage = breachFailsStage;
+            _originalScale = transform.localScale;
             maxBossHp = hp;
             _bloom.currentHp = hp;
             _lastSkullThreshold = 4;
             _skillTimer = skillInterval;
 
-            transform.localScale = Vector3.one * 1.85f;
+            transform.localScale = _originalScale * 1.85f;
             _bloom.moveSpeed = type == BossType.Vortex ? 1.35f : 0.9f;
+        }
+
+        private void OnDisable()
+        {
+            if (_originalScale != Vector3.zero) transform.localScale = _originalScale;
+            _originalScale = Vector3.zero;
+            bossType = BossType.None;
+            BreachFailsStage = false;
         }
 
         private void Update()
@@ -51,7 +64,7 @@ namespace AstralGuardians.Gameplay
             switch (bossType)
             {
                 case BossType.Ironos:
-                    _bloom.currentHp = Mathf.Min(maxBossHp, _bloom.currentHp + 150);
+                    _bloom.currentHp = Mathf.Min(maxBossHp, _bloom.currentHp + Mathf.Min(150, Mathf.Max(1, maxBossHp / 10)));
                     break;
                 case BossType.Vortex:
                     StartCoroutine(VortexStormRoutine());
@@ -76,7 +89,7 @@ namespace AstralGuardians.Gameplay
             {
                 _lastSkullThreshold = currentQuarter;
                 if (bossType == BossType.Glacies)
-                    StartCoroutine(FreezeNearbyTowersRoutine(2, 5f));
+                    FreezeNearbyTowers(2, 2.5f);
             }
         }
 
@@ -88,36 +101,24 @@ namespace AstralGuardians.Gameplay
             foreach (var tower in TowerController.ActiveTowers)
             {
                 if (Vector3.Distance(transform.position, tower.transform.position) <= auraRadius)
-                    tower.fireInterval *= 1.5f;
+                    tower.SlowAttacks(4f);
             }
 
             yield return new WaitForSeconds(4.0f);
 
             _bloom.moveSpeed = origSpeed;
-            foreach (var tower in TowerController.ActiveTowers)
-                tower.fireInterval = Mathf.Max(0.15f, tower.fireInterval / 1.5f);
         }
 
-        private IEnumerator FreezeNearbyTowersRoutine(int count, float duration)
+        private void FreezeNearbyTowers(int count, float duration)
         {
-            int frozen = 0;
             foreach (var tower in TowerController.ActiveTowers)
             {
-                if (frozen >= count) break;
-                if (Vector3.Distance(transform.position, tower.transform.position) <= auraRadius * 1.4f)
-                {
-                    tower.enabled = false;
-                    frozen++;
-                    StartCoroutine(UnfreezeTowerAfterDelay(tower, duration));
-                }
-            }
-            yield return null;
-        }
+                if (Vector3.Distance(transform.position, tower.transform.position) > auraRadius * 1.4f)
+                    continue;
 
-        private static IEnumerator UnfreezeTowerAfterDelay(TowerController tower, float delay)
-        {
-            yield return new WaitForSeconds(delay);
-            if (tower != null) tower.enabled = true;
+                tower.Jam(duration);
+                if (--count == 0) break;
+            }
         }
     }
 }

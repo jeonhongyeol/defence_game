@@ -50,7 +50,9 @@ namespace AstralGuardians.Gameplay
             DistanceTravelled += moveSpeed * _slowMultiplier * Time.deltaTime;
             if (PathManager.Instance.IsReachedEnd(DistanceTravelled))
             {
-                GameManager.Instance.TakeCoreDamage((int)currentType);
+                var game = GameManager.Instance;
+                bool bossBreach = TryGetComponent(out BossBloomBehaviour boss) && boss.BreachFailsStage;
+                game.TakeCoreDamage(bossBreach ? game.CurrentLives : (int)currentType);
                 PoolManager.Instance.Despawn("Bloom", gameObject);
                 return;
             }
