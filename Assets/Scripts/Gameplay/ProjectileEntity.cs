@@ -1,0 +1,125 @@
+using System.Collections.Generic;
+using AstralGuardians.Core;
+using UnityEngine;
+
+namespace AstralGuardians.Gameplay
+{
+    public enum ProjectileStyle { StraightPierce, CurvedBoomerang, ExplosiveShell, FrostNova }
+
+    public class ProjectileEntity : MonoBehaviour
+    {
+        private ProjectileStyle _style;
+        private Vector3 _origin;
+        private Vector3 _direction;
+        private float _speed;
+        private int _damage;
+        private int _remainingPierce;
+        private float _splashRadius;
+        private float _maxRange;
+        private DamageType _damageType;
+        private float _elapsed;
+
+        private readonly HashSet<int> _hitIds = new();
+        private readonly List<BloomEntity> _buffer = new();
+
+        public void Launch(ProjectileStyle style, Vector3 origin, Vector3 dir, float speed, int damage, int pierce, float splashRadius, float maxRange, DamageType dmgType)
+        {
+            _style = style;
+            _origin = origin;
+            _direction = dir.normalized;
+            _speed = speed;
+            _damage = damage;
+            _remainingPierce = pierce;
+            _splashRadius = splashRadius;
+            _maxRange = maxRange;
+            _damageType = dmgType;
+            _elapsed = 0f;
+            _hitIds.Clear();
+
+            if (_style == ProjectileStyle.FrostNova)
+            {
+                TriggerAreaEffect(origin, maxRange, true);
+                PoolManager.Instance.Despawn("Projectile", gameObject);
+            }
+        }
+
+        private void Update()
+        {
+            _elapsed += Time.deltaTime;
+
+            if (_style == ProjectileStyle.CurvedBoomerang)
+            {
+                float angle = _elapsed * 320f * Mathf.Deg2Rad;
+                float radius = Mathf.Sin(Mathf.Min(Mathf.PI, _elapsed * 3.2f)) * _maxRange;
+                Vector3 perp = new Vector3(-_direction.y, _direction.x, 0f);
+                transform.position = _origin + (_direction * radius) + (perp * Mathf.Sin(angle) * 1.1f);
+                transform.Rotate(0f, 0f, 720f * Time.deltaTime);
+
+                if (_elapsed >= 1.0f)
+                {
+                    PoolManager.Instance.Despawn("Projectile", gameObject);
+                    return;
+                }
+            }
+            else
+            {
+                transform.position += _direction * (_speed * Time.deltaTime);
+                if (Vector3.Distance(_origin, transform.position) > _maxRange + 1.5f)
+                {
+                    PoolManager.Instance.Despawn("Projectile", gameObject);
+                    return;
+                }
+            }
+
+            CheckCollisions();
+        }
+
+        private void CheckCollisions()
+        {
+            _buffer.Clear();
+            _buffer.AddRange(BloomEntity.ActiveBlooms);
+
+            foreach (var bloom in _buffer)
+            {
+                if (bloom == null || !bloom.gameObject.activeInHierarchy) continue;
+                int id = bloom.GetInstanceID();
+                if (_hitIds.Contains(id)) continue;
+
+                if (Vector3.Distance(transform.position, bloom.transform.position) <= 0.45f)
+                {
+                    _hitIds.Add(id);
+
+                    if (_style == ProjectileStyle.ExplosiveShell)
+                    {
+                        TriggerAreaEffect(transform.position, _splashRadius, false);
+                        PoolManager.Instance.Despawn("Projectile", gameObject);
+                        return;
+                    }
+
+                    bloom.TakeDamage(_damage, _damageType);
+                    _remainingPierce--;
+                    if (_remainingPierce <= 0)
+                    {
+                        PoolManager.Instance.Despawn("Projectile", gameObject);
+                        return;
+                    }
+                }
+            }
+        }
+
+        private void TriggerAreaEffect(Vector3 center, float radius, bool applySlow)
+        {
+            _buffer.Clear();
+            _buffer.AddRange(BloomEntity.ActiveBlooms);
+            foreach (var bloom in _buffer)
+            {
+                if (bloom != null && bloom.gameObject.activeInHierarchy &&
+                    Vector3.Distance(center, bloom.transform.position) <= radius)
+                {
+                    if (applySlow) bloom.ApplySlow(0.45f, 1.8f);
+                    bloom.TakeDamage(_damage, _damageType);
+                }
+            }
+        }
+    }
+}

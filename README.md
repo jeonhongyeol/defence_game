@@ -1,0 +1,27 @@
+# 아스트랄 가디언즈 (Astral Guardians)
+
+Unity 기반 모바일 타워 디펜스 게임 전체 소스 코드 및 다국어·노코드 아키텍처 패키지입니다.
+
+## 포함된 전체 시스템
+1. **Core (`Assets/Scripts/Core/`)**
+   - `GameManager.cs`: 에테르 코어 체력, 골드, 웨이브 진행, 1x/2x 배속, 일시정지 및 노코드 `UnityEvent` 브로드캐스트
+   - `PoolManager.cs`: 전투 중 GC Alloc 0 Byte 유지를 위한 제네릭 오브젝트 풀링 매니저
+   - `SafeAreaFitter.cs`: 노치, 다이내믹 아일랜드, 펀치홀, 폴더블·태블릿 다중 해상도 자동 대응
+2. **Localization (`Assets/Scripts/Localization/`)**
+   - `LocalizationManager.cs`: **한국어(`ko-KR`) 기본 디폴트** + 영어(`en-US`), 일본어(`ja-JP`) 실시간 전환 및 CSV 파싱 지원
+   - `LocalizedTMPText.cs`: TextMeshProUGUI 자동 번역 바인딩 컴포넌트
+3. **Gameplay (`Assets/Scripts/Gameplay/`)**
+   - `PathManager.cs`: Catmull-Rom 스플라인 룩업 테이블(LUT) 고속 경로 연산
+   - `BloomEntity.cs`: 다중 겹(Layer) 분열, 철갑/은신/재생/세라믹/군집선 속성 및 둔화/빙결 상태이상 처리
+   - `ProjectileEntity.cs`: 기본 타워 4종(관통 화살, 곡선 부메랑, 범위 폭발 포탄, 빙결 파동) 고유 투사체 로직
+   - `TowerController.cs`: 기본 타워 4종 특화 공격, 타겟 우선순위(`First/Last/Strong/Close`), 3경로 5티어 업그레이드(최대 2경로 제한)
+   - `TowerDragHandler.cs` & `TowerPlacementValidator.cs`: 모바일 터치 오프셋 드래그 앤 드롭 배치 및 설치 가능 구역 판정
+   - `HeroController.cs`: 영웅 4종(레오나, 실비아, 볼트, 아르카나) 자동 성장, 패시브 오라, 액티브 스킬 2종
+   - `BossBloomBehaviour.cs`: 챕터 보스 3종(아이어노스, 볼텍스, 글라키에스) 특수 패턴 및 체력 구간 트리거
+   - `WaveSpawner.cs`: 인스펙터 편집형 웨이브 편성 및 무한 자유 모드 자동 난이도 스케일링
+4. **UI (`Assets/Scripts/UI/`)**
+   - `InGameHUDController.cs`: 상단 자원 HUD, 영웅 스킬 쿨타임 게이지, 배속/일시정지 버튼 제어
+   - `UpgradePanelController.cs`: 타워 화면 위치에 따른 좌·우 자동 반전 3경로 업그레이드 패널
+
+## GitHub (`jeonhongyeol/defence_game`) 바로 올리기
+동봉된 `push_to_git.ps1` (Windows) 또는 `push_to_git.sh` (Mac/Linux)를 실행하면 자동으로 `https://github.com/jeonhongyeol/defence_game.git`에 커밋 및 푸시됩니다.

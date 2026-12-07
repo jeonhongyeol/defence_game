@@ -1,0 +1,24 @@
+Key,Korean,English,Japanese
+UI_TITLE,아스트랄 가디언즈,ASTRAL GUARDIANS,アストラル・ガーディアンズ
+UI_BTN_PLAY,전투 시작,PLAY,プレイ
+UI_BTN_COOP,협동 모드,CO-OP,協力プレイ
+UI_MENU_HEROES,영웅,HEROES,ヒーロー
+UI_MENU_TOWERS,타워,TOWERS,タワー
+UI_MENU_SHOP,상점,SHOP,ショップ
+UI_HUD_WAVE,웨이브 {0}/{1},Wave {0}/{1},ウェーブ {0}/{1}
+UI_BTN_UPGRADE,업그레이드,UPGRADE,アップグレード
+UI_BTN_SELL,판매,SELL,売却
+UI_LOCKED_PATH,경로 잠김,LOCKED,ロック中
+UI_TARGET_FIRST,첫 번째,FIRST,先頭
+UI_TARGET_LAST,마지막,LAST,最後尾
+UI_TARGET_STRONG,강한 적,STRONG,強敵
+UI_TARGET_CLOSE,가까운 적,CLOSE,近距離
+HERO_LEONA_NAME,레오나,LEONA,レオナ
+HERO_SILVIA_NAME,실비아,SILVIA,シルビア
+HERO_VOLT_NAME,볼트,VOLT,ボルト
+HERO_ARCANA_NAME,아르카나,ARCANA,アルカナ
+TOWER_ARCHER_NAME,견습 궁수,Apprentice Archer,見習い弓兵
+TOWER_BOOMERANG_NAME,부메랑 투척수,Boomerang Thrower,ブーメラン投げ手
+TOWER_CANNON_NAME,대포 포수,Cannon Gunner,大砲砲手
+TOWER_ICE_NAME,빙결 술사,Frost Mage,氷結魔導士
+TOWER_WIZARD_NAME,비전 마법사,Arcane Wizard,秘術の魔導士
