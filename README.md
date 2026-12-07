@@ -23,5 +23,12 @@ Unity 기반 모바일 타워 디펜스 게임 전체 소스 코드 및 다국�
    - `InGameHUDController.cs`: 상단 자원 HUD, 영웅 스킬 쿨타임 게이지, 배속/일시정지 버튼 제어
    - `UpgradePanelController.cs`: 타워 화면 위치에 따른 좌·우 자동 반전 3경로 업그레이드 패널
 
-## GitHub (`jeonhongyeol/defence_game`) 바로 올리기
-동봉된 `push_to_git.ps1` (Windows) 또는 `push_to_git.sh` (Mac/Linux)를 실행하면 자동으로 `https://github.com/jeonhongyeol/defence_game.git`에 커밋 및 푸시됩니다.
+## Unity Cloud Build에서 Android 빌드
+
+1. GitHub 저장소를 연결하고 브랜치를 `main`으로 지정합니다.
+2. 프로젝트 경로는 저장소 루트입니다. 하위 폴더 경로는 비워 둡니다.
+3. Unity 버전은 자동 감지를 사용합니다. 직접 선택할 경우 `6000.0.38f1`을 지정합니다.
+4. Android 빌드 타깃에서 기본 씬 목록을 사용합니다. 씬 목록을 직접 지정할 경우 `Assets/Scenes/BuildDemo.unity`를 선택합니다.
+
+BuildDemo는 안드로이드 빌드와 기본 전투를 확인하는 데모입니다. 실행 후
+**Start wave**를 누르면 적이 이동하고 미리 배치된 타워가 공격합니다.
