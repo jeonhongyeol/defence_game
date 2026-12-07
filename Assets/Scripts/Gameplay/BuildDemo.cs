@@ -37,12 +37,10 @@ namespace AstralGuardians.Gameplay
         private static readonly Vector3[] StarterPositions = { new(-4.55f, -1.85f), new(-4.2f, 1.55f), new(-4.6f, 1.18f) };
         private static int _requestedStage = -1;
         private static bool _enteredCampaign;
-        private static bool _splashPlayed;
-        private static bool _dailyOffered;
+        private static bool _openedHome;
         private readonly System.Collections.Generic.List<Vector3> _landmarks = new();
         private float _sceneEnteredAt;
         private float _waveBannerUntil;
-        private bool _showSplash;
         private ScreenDialog _dialog;
         private bool _pausedBeforeDialog;
         private Vector3 _heroPosition;
@@ -71,9 +69,8 @@ namespace AstralGuardians.Gameplay
             _requestedStage = -1;
             _requestedBoosters = 0;
             _requestedPreparation = -1;
-            _enteredCampaign = false;
-            _splashPlayed = false;
-            _dailyOffered = false;
+            _enteredCampaign = true;
+            _openedHome = false;
         }
 
         private Camera _camera;
@@ -125,7 +122,8 @@ namespace AstralGuardians.Gameplay
                 _requestedPreparation = -1;
                 _worldPanel = WorldPanel.Prep;
             }
-            _chapter = _selectedStage / Campaign.StagesPerChapter;
+            _chapter = !_openedHome && _stageIndex < 0 ? 0 : _selectedStage / Campaign.StagesPerChapter;
+            _openedHome = true;
             _font = Resources.Load<Font>("CampaignSans");
             _armory = new ArmoryProfile();
             var equipped = new System.Collections.Generic.List<int>(TowerTypes.Length);
@@ -133,8 +131,6 @@ namespace AstralGuardians.Gameplay
                 if (_armory.IsEquipped(i)) equipped.Add(i);
             _equippedTowers = equipped.ToArray();
             _sceneEnteredAt = Time.unscaledTime;
-            _showSplash = !_splashPlayed;
-            _splashPlayed = true;
 
             _camera = new GameObject("Battle Camera").AddComponent<Camera>();
             _camera.transform.position = new Vector3(0f, 0f, -10f);
@@ -615,7 +611,6 @@ namespace AstralGuardians.Gameplay
         {
             _enteredCampaign = false;
             _worldPanel = WorldPanel.None;
-            _showSplash = false;
             _sceneEnteredAt = Time.unscaledTime;
             UpdateBackdrop();
         }

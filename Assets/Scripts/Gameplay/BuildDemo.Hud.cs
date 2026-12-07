@@ -83,18 +83,6 @@ namespace AstralGuardians.Gameplay
 
         private void DrawTitle(BattleLayout hud)
         {
-            float elapsed = Time.unscaledTime - _sceneEnteredAt;
-            if (_showSplash && elapsed < 1.6f && _dialog == ScreenDialog.None)
-            {
-                float alpha = Mathf.Clamp01(Mathf.Min(elapsed * 4f, (1.6f - elapsed) * 4f));
-                Fill(new Rect(0f, 0f, hud.Width, hud.Height), new Color(.018f, .042f, .050f, .70f * alpha), 0f);
-                Image(new Rect(hud.Width * .5f - 43f, hud.Height * .5f - 98f, 86f, 86f), "Core",
-                    new Color(1f, 1f, 1f, alpha));
-                Label(new Rect(hud.Width * .5f - 205f, hud.Height * .5f + 7f, 410f, 54f),
-                    "Astral Guardians", _title, new Color(Cream.r, Cream.g, Cream.b, alpha));
-                return;
-            }
-
             float x = hud.Width * .17f;
             float y = hud.Height * .23f;
             Fill(new Rect(x - 15f, y - 14f, 310f, 234f), new Color(.028f, .076f, .071f, .80f), 14f);
@@ -104,9 +92,6 @@ namespace AstralGuardians.Gameplay
             {
                 _enteredCampaign = true;
                 UpdateBackdrop();
-                if (!_dailyOffered && _armory.CanClaimDaily && _armory.Notices)
-                    _worldPanel = WorldPanel.Daily;
-                _dailyOffered = true;
             }
             if (Button(new Rect(x, y + 154f, 270f, 42f), "종료", Ink))
                 OpenDialog(ScreenDialog.Quit);

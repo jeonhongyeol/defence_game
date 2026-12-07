@@ -8,6 +8,11 @@ namespace AstralGuardians.Gameplay
         private enum WorldPanel { None, Stage, Missions, Towers, Shop, Summon, Bestiary, Daily, Services, Mail, Profile, Prep, Patrol, Runes, Treasure, Skins, Achievements, Forge, Tech, Leaderboard }
         private WorldPanel _worldPanel;
         private readonly Dictionary<int, Texture2D> _routePreviews = new();
+        private static readonly Vector2[] ForestMedals =
+        {
+            new(.076f, .806f), new(.157f, .737f), new(.201f, .649f), new(.275f, .583f), new(.387f, .552f),
+            new(.429f, .484f), new(.537f, .453f), new(.605f, .362f), new(.721f, .335f), new(.837f, .275f)
+        };
         private static readonly Vector2[] DesertMedals =
         {
             new(.13f, .80f), new(.24f, .73f), new(.32f, .63f), new(.275f, .50f), new(.325f, .40f),
@@ -20,70 +25,36 @@ namespace AstralGuardians.Gameplay
             bool enabled = GUI.enabled;
             GUI.enabled = enabled && !showPanel;
             float center = hud.Width * .5f;
-            var title = new Rect(center - 164f, 9f, 328f, 51f);
-            WorldFrame(title);
-            Brand(title);
-            var region = new Rect(center - 164f, 66f, 328f, 30f);
-            Panel(region, Ink, Gold);
-            Label(region, $"{_chapter + 1}/{Campaign.Chapters.Length}   {Campaign.Chapters[_chapter]}", _center, Cream);
-
-            if (WorldButton(new Rect(12f, 14f, 91f, 39f), "타이틀"))
-                ReturnToTitle();
-            if (WorldButton(new Rect(17f, hud.Height * .47f, 70f, 45f), "이전", enabled: _chapter > 0))
-                OpenRegion(_chapter - 1);
-            if (WorldButton(new Rect(hud.Width - 87f, hud.Height * .47f, 70f, 45f), "다음",
-                enabled: _chapter + 1 < Campaign.Chapters.Length))
-                OpenRegion(_chapter + 1);
-
+            DrawHomeHeader(hud, center);
             int unlocked = Campaign.LastUnlocked;
             int start = _chapter * Campaign.StagesPerChapter;
+            Vector2[] pathAnchors = _chapter == 0 ? ForestMedals : _chapter == 2 ? DesertMedals : null;
             Vector2[] nodes = new Vector2[Campaign.StagesPerChapter];
             for (int i = 0; i < nodes.Length; i++)
             {
                 float fraction = i / (float)(nodes.Length - 1);
-                nodes[i] = _chapter == 2 ? ProjectMapPoint(DesertMedals[i], hud) :
+                nodes[i] = pathAnchors != null ? ProjectMapPoint(pathAnchors[i], hud) :
                     new Vector2(Mathf.Lerp(111f, hud.Width - 113f, fraction),
                     hud.Height * (.70f - .36f * fraction) + Mathf.Sin(fraction * 7.7f + _chapter * .27f) * 36f);
-                if (i > 0) DrawMapLink(nodes[i - 1], nodes[i], start + i <= unlocked);
+                if (i > 0 && pathAnchors == null) DrawMapLink(nodes[i - 1], nodes[i], start + i <= unlocked);
             }
-            DrawWallet(hud.Width - 206f, 16f);
-            var daily = new Rect(12f, 61f, 104f, 55f);
-            if (WorldButton(daily, "출석 보상", _armory.CanClaimDaily))
-                _worldPanel = WorldPanel.Daily;
-            if (WorldButton(new Rect(hud.Width - 117f, 61f, 104f, 45f), "작전 본부"))
-                _worldPanel = WorldPanel.Services;
-            if (WorldButton(new Rect(hud.Width - 117f, 110f, 104f, 37f), "명예의 전당"))
-            {
-                _rankPage = 0;
-                _worldPanel = WorldPanel.Leaderboard;
-            }
-            string[] tabs = { "임무", "타워", "상점", "소환", "도감", "이어서" };
-            Fill(new Rect(center - 289f, hud.Height - 73f, 578f, 68f), Ink, 13f);
-            for (int i = 0; i < tabs.Length; i++)
-            {
-                if (!WorldButton(new Rect(center - 280f + i * 94f, hud.Height - 64f, 89f, 49f), tabs[i], i == 5)) continue;
-                if (i == 5)
-                {
-                    _selectedStage = unlocked;
-                    _chapter = unlocked / Campaign.StagesPerChapter;
-                    UpdateBackdrop();
-                    _worldPanel = WorldPanel.Stage;
-                }
-                else _worldPanel = (WorldPanel)((int)WorldPanel.Missions + i);
-                _armoryMessage = null;
-            }
+
+            DrawHomeParty(hud);
+            DrawHomeNavigation(hud, unlocked);
 
             for (int i = 0; i < nodes.Length; i++)
             {
                 int index = start + i;
                 int stars = Campaign.Stars(index);
                 Vector2 pos = nodes[i];
-                Rect token = new(pos.x - 24f, pos.y - 24f, 48f, 48f);
+                Rect token = new(pos.x - 22f, pos.y - 22f, 44f, 44f);
                 if (index == unlocked)
-                    Image(Inset(token, -13f), "Glow", new Color(.29f, 1f, .87f, .85f));
-                Image(token, "StageMedal", index <= unlocked ? Color.white : new Color(.63f, .69f, .76f));
+                    Image(Inset(token, -16f), "Glow", new Color(.64f, 1f, .85f, .93f));
+                Color tint = index > unlocked ? new Color(.68f, .70f, .74f) :
+                    index == unlocked ? Color.white : new Color(1f, .85f, .57f);
+                Image(token, "StageMedal", tint);
                 Label(token, (index + 1).ToString(), _center, Cream);
-                if (stars > 0) DrawStars(new Rect(pos.x - 22f, pos.y - 32f, 44f, 15f), stars);
+                if (index <= unlocked) DrawStars(new Rect(pos.x - 23f, pos.y - 30f, 46f, 13f), stars);
                 if (Hit(token, true))
                 {
                     _selectedStage = index;
@@ -92,6 +63,76 @@ namespace AstralGuardians.Gameplay
             }
             GUI.enabled = enabled;
             if (_worldPanel != WorldPanel.None) DrawWorldPanel(hud, unlocked);
+        }
+
+        private void DrawHomeHeader(BattleLayout hud, float center)
+        {
+            var title = new Rect(center - 169f, 5f, 338f, 54f);
+            Image(title, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
+            Label(title, "Astral Guardians", _title, Gold);
+            DrawWallet(center - 92f, 60f);
+            if (WorldButton(new Rect(11f, 12f, 89f, 34f), "프로필"))
+                _worldPanel = WorldPanel.Profile;
+            if (WorldButton(new Rect(11f, 53f, 89f, 36f), "출석 보상", _armory.Notices && _armory.CanClaimDaily))
+                _worldPanel = WorldPanel.Daily;
+            if (WorldButton(new Rect(hud.Width - 115f, 12f, 104f, 34f), "작전 본부"))
+                _worldPanel = WorldPanel.Services;
+            if (WorldButton(new Rect(hud.Width - 115f, 53f, 104f, 36f), "명예의 전당"))
+            {
+                _rankPage = 0;
+                _worldPanel = WorldPanel.Leaderboard;
+            }
+        }
+
+        private void DrawHomeParty(BattleLayout hud)
+        {
+            float focus = hud.Width * .5f;
+            float baseline = hud.Height - 76f;
+            float sway = Mathf.Sin(Time.unscaledTime * 2f) * 2f;
+            Image(new Rect(focus - 111f, baseline - 71f, 222f, 81f), "DisplayPedestal", Color.white);
+            Image(new Rect(focus - 97f, baseline - 153f + sway, 115f, 115f), CurrentHeroArt(), Color.white);
+            Image(new Rect(focus - 2f, baseline - 140f - sway, 100f, 103f), "Archer", Color.white);
+        }
+
+        private void DrawHomeNavigation(BattleLayout hud, int unlocked)
+        {
+            float center = hud.Width * .5f;
+            var region = new Rect(46f, 103f, 142f, 34f);
+            Panel(region, Ink, Gold);
+            Label(region, Campaign.Chapters[_chapter], _center, Cream);
+            if (WorldButton(new Rect(9f, region.y, 34f, 34f), "<", enabled: _chapter > 0)) OpenRegion(_chapter - 1);
+            if (WorldButton(new Rect(region.xMax + 3f, region.y, 34f, 34f), ">",
+                enabled: _chapter + 1 < Campaign.Chapters.Length)) OpenRegion(_chapter + 1);
+
+            var nav = new Rect(center - 125f, hud.Height - 64f, 250f, 61f);
+            Image(nav, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
+            if (HomeTab(new Rect(nav.x + 6f, nav.y + 4f, 77f, 51f), "영웅", CurrentHeroArt(), true))
+            {
+                _summonPage = SummonPage.Roster;
+                _worldPanel = WorldPanel.Summon;
+            }
+            if (HomeTab(new Rect(nav.x + 87f, nav.y + 4f, 77f, 51f), "타워", "Cannon", false))
+                _worldPanel = WorldPanel.Towers;
+            if (HomeTab(new Rect(nav.x + 168f, nav.y + 4f, 77f, 51f), "상점", "QuestChest", false))
+                _worldPanel = WorldPanel.Shop;
+
+            if (WorldButton(new Rect(hud.Width - 190f, hud.Height - 58f, 176f, 48f), "플레이", true))
+            {
+                _selectedStage = unlocked;
+                _chapter = unlocked / Campaign.StagesPerChapter;
+                _plannedBoosters = 0;
+                _armoryMessage = null;
+                UpdateBackdrop();
+                _worldPanel = WorldPanel.Prep;
+            }
+        }
+
+        private bool HomeTab(Rect rect, string caption, string art, bool gold)
+        {
+            Image(rect, gold ? "GoldButton" : "BlueButton", Color.white, ScaleMode.StretchToFill);
+            Image(new Rect(rect.center.x - 20f, rect.y - 9f, 40f, 40f), art, Color.white);
+            Label(new Rect(rect.x, rect.y + 29f, rect.width, 18f), caption, _center, gold ? Ink : Cream);
+            return Hit(rect, true);
         }
 
         private Vector2 ProjectMapPoint(Vector2 uv, BattleLayout hud)

@@ -7,17 +7,17 @@ namespace AstralGuardians.Gameplay
         private static readonly WorldPanel[] ServiceTabs =
         {
             WorldPanel.Missions, WorldPanel.Mail, WorldPanel.Profile, WorldPanel.Patrol, WorldPanel.Runes,
-            WorldPanel.Treasure, WorldPanel.Skins, WorldPanel.Achievements, WorldPanel.Forge, WorldPanel.Tech
+            WorldPanel.Treasure, WorldPanel.Skins, WorldPanel.Achievements, WorldPanel.Forge, WorldPanel.Tech, WorldPanel.Bestiary
         };
 
         private static readonly string[] ServiceNames =
         {
-            "일일 퀘스트", "우편함", "프로필", "순찰 보상", "별빛 룬", "보물 상자", "영웅 스킨", "업적", "대장간", "타워 연구"
+            "일일 퀘스트", "우편함", "프로필", "순찰 보상", "별빛 룬", "보물 상자", "영웅 스킨", "업적", "대장간", "타워 연구", "침식체 도감"
         };
         private static readonly string[] ServiceArt =
         {
             "QuestScroll", "Mail", "Leona", "PatrolClock", "RuneVoid", "RoyalChest",
-            "LeonaElite", "Trophy", "Anvil", "TechStone"
+            "LeonaElite", "Trophy", "Anvil", "TechStone", "SwampSlime"
         };
         private static readonly string[] Skins = { "Leona", "LeonaElite", "LeonaShadow", "LeonaSummer" };
         private static readonly string[] SkinNames = { "새벽 기사", "황금 기사", "그림자 기사", "여름 수호자" };
@@ -83,9 +83,9 @@ namespace AstralGuardians.Gameplay
         {
             for (int i = 0; i < ServiceTabs.Length; i++)
             {
-                var card = new Rect(body.x + i % 5 * 130f, body.y + i / 5 * 151f, 122f, 142f);
+                var card = new Rect(body.x + i % 6 * 108f, body.y + i / 6 * 151f, 101f, 142f);
                 Panel(card, new Color(.34f, .22f, .14f), Gold);
-                Image(new Rect(card.x + 10f, card.y + 10f, 102f, 96f), ServiceArt[i], Color.white);
+                Image(new Rect(card.x + 9f, card.y + 10f, 83f, 96f), ServiceArt[i], Color.white);
                 Label(new Rect(card.x, card.yMax - 31f, card.width, 26f), ServiceNames[i], _center, Cream);
                 if (!Hit(card, true)) continue;
                 _worldPanel = ServiceTabs[i];
@@ -179,7 +179,7 @@ namespace AstralGuardians.Gameplay
                 SaveSettings(!_armory.Music, _armory.Effects, _armory.Notices, _armory.LowEffects);
             if (Setting(right, 73f, "효과음", _armory.Effects))
                 SaveSettings(_armory.Music, !_armory.Effects, _armory.Notices, _armory.LowEffects);
-            if (Setting(right, 126f, "출석 팝업", _armory.Notices))
+            if (Setting(right, 126f, "출석 알림", _armory.Notices))
                 SaveSettings(_armory.Music, _armory.Effects, !_armory.Notices, _armory.LowEffects);
             if (Setting(right, 179f, "그래픽 간소화", _armory.LowEffects))
                 SaveSettings(_armory.Music, _armory.Effects, _armory.Notices, !_armory.LowEffects);
