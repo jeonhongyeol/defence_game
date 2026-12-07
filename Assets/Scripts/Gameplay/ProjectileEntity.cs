@@ -19,7 +19,7 @@ namespace AstralGuardians.Gameplay
         private DamageType _damageType;
         private float _elapsed;
 
-        private readonly HashSet<int> _hitIds = new();
+        private readonly HashSet<BloomEntity> _hitBlooms = new();
         private readonly List<BloomEntity> _buffer = new();
 
         public void Launch(ProjectileStyle style, Vector3 origin, Vector3 dir, float speed, int damage, int pierce, float splashRadius, float maxRange, DamageType dmgType)
@@ -34,7 +34,7 @@ namespace AstralGuardians.Gameplay
             _maxRange = maxRange;
             _damageType = dmgType;
             _elapsed = 0f;
-            _hitIds.Clear();
+            _hitBlooms.Clear();
 
             if (_style == ProjectileStyle.FrostNova)
             {
@@ -86,15 +86,14 @@ namespace AstralGuardians.Gameplay
             foreach (var bloom in _buffer)
             {
                 if (bloom == null || !bloom.gameObject.activeInHierarchy) continue;
-                int id = bloom.GetInstanceID();
-                if (_hitIds.Contains(id)) continue;
+                if (_hitBlooms.Contains(bloom)) continue;
 
                 Vector3 offset = bloom.transform.position - previousPosition;
                 float fraction = stepSquared > 0f ? Mathf.Clamp01(Vector3.Dot(offset, step) / stepSquared) : 0f;
                 Vector3 hitPosition = previousPosition + step * fraction;
                 if ((bloom.transform.position - hitPosition).sqrMagnitude <= 0.45f * 0.45f)
                 {
-                    _hitIds.Add(id);
+                    _hitBlooms.Add(bloom);
 
                     if (_style == ProjectileStyle.ExplosiveShell)
                     {
