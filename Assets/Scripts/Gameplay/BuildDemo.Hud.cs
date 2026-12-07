@@ -373,42 +373,70 @@ namespace AstralGuardians.Gameplay
         private void DrawResult(BattleLayout hud)
         {
             Shade();
-            bool cleared = _game.IsStageClear;
-            bool next = cleared && _stageIndex + 1 < Campaign.Stages.Length;
+            if (!_game.IsStageClear)
+            {
+                DrawDefeat(hud);
+                return;
+            }
+
+            bool next = _stageIndex + 1 < Campaign.Stages.Length;
             var frame = new Rect(hud.Width * .5f - 238f, (hud.Height - 340f) * .5f, 476f, 340f);
             WorldFrame(frame);
             var header = new Rect(frame.x + 50f, frame.y + 7f, 376f, 47f);
             Image(header, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
-            Label(header, !cleared ? "임무 실패" : next ? "스테이지 완료" : "캠페인 완료", _title, Gold);
-            if (cleared)
-            {
-                DrawStars(new Rect(frame.center.x - 97f, frame.y + 65f, 194f, 55f), _starsEarned);
-                Image(new Rect(frame.center.x - 52f, frame.y + 120f, 104f, 90f), "OpenChest", Color.white);
-                RewardCard(new Rect(frame.x + 89f, frame.y + 186f, 87f, 76f), "Coin", $"+{_clearGold}");
-                RewardCard(new Rect(frame.xMax - 176f, frame.y + 186f, 87f, 76f), "Gem", $"+{_clearGems}");
-                Label(new Rect(frame.x + 16f, frame.y + 266f, 444f, 24f),
-                    Campaign.Stages[_stageIndex].Debrief, _center, Cream);
-            }
-            else
-            {
-                string[] icons = { "ArcherElite", "ForgeSword", "FrostShot" };
-                string[] tips = { "타워를 강화해 화력을 높이세요.", "대장간에서 영웅 무기를 강화하세요.", "빙결 폭탄으로 적의 이동을 멈추세요." };
-                for (int i = 0; i < tips.Length; i++)
-                {
-                    float y = frame.y + 79f + i * 66f;
-                    Image(new Rect(frame.x + 30f, y, 57f, 57f), icons[i], Color.white);
-                    Label(new Rect(frame.x + 97f, y + 11f, 353f, 41f), tips[i], _body, Cream);
-                }
-            }
+            Label(header, next ? "스테이지 완료" : "캠페인 완료", _title, Gold);
+            DrawStars(new Rect(frame.center.x - 97f, frame.y + 65f, 194f, 55f), _starsEarned);
+            Image(new Rect(frame.center.x - 52f, frame.y + 120f, 104f, 90f), "OpenChest", Color.white);
+            RewardCard(new Rect(frame.x + 89f, frame.y + 186f, 87f, 76f), "Coin", $"+{_clearGold}");
+            RewardCard(new Rect(frame.xMax - 176f, frame.y + 186f, 87f, 76f), "Gem", $"+{_clearGems}");
+            Label(new Rect(frame.x + 16f, frame.y + 266f, 444f, 24f),
+                Campaign.Stages[_stageIndex].Debrief, _center, Cream);
             if (WorldButton(new Rect(frame.x + 15f, frame.yMax - 49f, 122f, 39f), "메인"))
                 OpenStage(-1);
-            if (WorldButton(new Rect(frame.x + 143f, frame.yMax - 49f, 135f, 39f), "다시 도전", !cleared))
+            if (WorldButton(new Rect(frame.x + 143f, frame.yMax - 49f, 135f, 39f), "다시 도전"))
                 OpenStage(_stageIndex);
             if (next && WorldButton(new Rect(frame.x + 284f, frame.yMax - 49f, 176f, 39f), "다음 스테이지", true))
             {
                 _requestedPreparation = _stageIndex + 1;
                 OpenStage(-1);
             }
+        }
+
+        private void DrawDefeat(BattleLayout hud)
+        {
+            const float width = 470f, height = 282f;
+            Vector2 center = hud.ToHud(new Vector2(Screen.width * .5f, Screen.height * .5f));
+            center.x = Mathf.Clamp(center.x, width * .5f, hud.Width - width * .5f);
+            center.y = Mathf.Clamp(center.y, height * .5f, hud.Height - height * .5f);
+            var frame = new Rect(center.x - width * .5f, center.y - height * .5f, width, height);
+            WorldFrame(frame);
+
+            var header = new Rect(center.x - 169f, frame.y + 4f, 338f, 53f);
+            Image(header, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
+            Label(header, "임무 실패", _title, Gold);
+            Label(new Rect(frame.x + 16f, frame.y + 62f, width - 32f, 21f),
+                $"스테이지 {_stageIndex + 1} · 웨이브 {_game.CurrentWave}/{_game.TotalWaves}", _center, Cream);
+
+            DrawDefeatCard(new Rect(center.x - 179f, frame.y + 97f, 113f, 114f), "ArcherElite", "타워 강화",
+                new Color(.23f, .36f, .23f));
+            DrawDefeatCard(new Rect(center.x - 56.5f, frame.y + 97f, 113f, 114f), "ForgeSword", "무기 강화",
+                new Color(.42f, .23f, .15f));
+            DrawDefeatCard(new Rect(center.x + 66f, frame.y + 97f, 113f, 114f), "FrostShot", "빙결 폭탄",
+                new Color(.13f, .29f, .40f));
+
+            if (WorldButton(new Rect(center.x - 160f, frame.y + 225f, 153f, 42f), "메인"))
+                OpenStage(-1);
+            if (WorldButton(new Rect(center.x + 7f, frame.y + 225f, 153f, 42f), "다시 도전", true))
+                OpenStage(_stageIndex);
+        }
+
+        private void DrawDefeatCard(Rect rect, string art, string caption, Color tint)
+        {
+            Panel(rect, tint, Rim);
+            Image(new Rect(rect.x + 14f, rect.y + 7f, rect.width - 28f, 77f), art, Color.white);
+            var label = new Rect(rect.x + 4f, rect.yMax - 26f, rect.width - 8f, 22f);
+            Fill(label, Ink, 4f);
+            Label(label, caption, _center, Cream);
         }
 
         private void DrawStat(Rect rect, string icon, string value, Color color)

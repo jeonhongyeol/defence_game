@@ -100,6 +100,12 @@ namespace AstralGuardians.Gameplay
         {
             public readonly string Name, Art, Key, Vitality, Speed, Defense, Hint, Counter;
             public readonly Color Tint;
+            public EnemyEntry(string name, string art, string key, BloomType type, string defense, string hint, string counter)
+                : this(name, art, key, BloomEntity.StatsFor(type).health.ToString(),
+                    BloomEntity.StatsFor(type).speed.ToString("0.##"), defense, hint, counter)
+            {
+            }
+
             public EnemyEntry(string name, string art, string key, string vitality, string speed, string defense,
                 string hint, string counter, Color? tint = null)
             {
@@ -120,30 +126,31 @@ namespace AstralGuardians.Gameplay
         {
             new EnemyEntry[]
             {
-                new("붉은 침식체", "BalloonRed", "Bloom:Red", "1", "2.5", "일반", "한 겹으로 이루어진 기본 침식체입니다.", "Archer"),
-                new("푸른 침식체", "BalloonBlue", "Bloom:Blue", "1", "3.2", "일반", "외피가 깨지면 붉은 침식체로 바뀝니다.", "Archer"),
-                new("녹색 침식체", "BalloonGreen", "Bloom:Green", "1", "4.0", "일반", "외피가 깨지면 푸른 침식체로 바뀝니다.", "FrostShot"),
-                new("노란 침식체", "BalloonYellow", "Bloom:Yellow", "1", "5.2", "일반", "이동 속도가 빠릅니다. 빙결로 발을 묶으세요.", "FrostShot"),
-                new("분홍 침식체", "BalloonPink", "Bloom:Pink", "1", "6.5", "일반", "일반 침식체 중 가장 빠릅니다.", "FrostShot"),
-                new("철갑 침식체", "BalloonBanded", "Armored", "1", "2.2", "철갑", "화살·빙결 피해에 면역입니다. 포수나 마법사를 배치하세요.", "Cannon"),
-                new("세라믹 침식체", "Ceramic", "Ceramic", "10", "4.5", "분열", "외피가 깨지면 분홍 침식체 둘로 갈라집니다.", "ShellShot")
+                new("붉은 침식체", "BalloonRed", "Bloom:Red", BloomType.Red, "일반", "한 겹으로 이루어진 기본 침식체입니다.", "Archer"),
+                new("푸른 침식체", "BalloonBlue", "Bloom:Blue", BloomType.Blue, "일반", "외피가 깨지면 붉은 침식체로 바뀝니다.", "Archer"),
+                new("녹색 침식체", "BalloonGreen", "Bloom:Green", BloomType.Green, "일반", "외피가 깨지면 푸른 침식체로 바뀝니다.", "FrostShot"),
+                new("노란 침식체", "BalloonYellow", "Bloom:Yellow", BloomType.Yellow, "일반", "이동 속도가 빠릅니다. 빙결로 발을 묶으세요.", "FrostShot"),
+                new("분홍 침식체", "BalloonPink", "Bloom:Pink", BloomType.Pink, "일반", "일반 침식체 중 가장 빠릅니다.", "FrostShot"),
+                new("철갑 침식체", "BalloonBanded", "Armored", BloomType.Lead, "철갑", "화살·빙결 피해에 면역입니다. 포수나 마법사를 배치하세요.", "Cannon"),
+                new("세라믹 침식체", "Ceramic", "Ceramic", BloomType.Ceramic, "분열", "외피가 깨지면 분홍 침식체 둘로 갈라집니다.", "ShellShot")
             },
             new EnemyEntry[]
             {
-                new("늪지 슬라임", "SwampSlime", "SwampSlime", "1", "4.0~5.2", "일반", "늪지의 녹색·노란 침식체입니다. 길목에 빙결술사를 세워 보세요.", "FrostShot"),
+                new("늪지 슬라임", "SwampSlime", "SwampSlime", BloomEntity.StatsFor(BloomType.Green).health.ToString(),
+                    $"{BloomEntity.StatsFor(BloomType.Green).speed:0.##}~{BloomEntity.StatsFor(BloomType.Yellow).speed:0.##}", "일반", "늪지의 녹색·노란 침식체입니다. 길목에 빙결술사를 세워 보세요.", "FrostShot"),
                 new("늪지 망령", "SwampWisp", "SwampWisp", "외피에 따라 다름", "외피에 따라 다름", "은신 가능", "은신 망령은 은신을 감지하는 타워로 공격할 수 있습니다.", "Wizard"),
-                new("장갑 게", "ReefCrab", "ReefCrab", "1~10", "외피에 따라 다름", "철갑·분열", "산호초의 철갑형과 세라믹형이 있습니다. 포격으로 대응하세요.", "Cannon"),
+                new("장갑 게", "ReefCrab", "ReefCrab", $"{BloomEntity.StatsFor(BloomType.Lead).health}~{BloomEntity.StatsFor(BloomType.Ceramic).health}", "외피에 따라 다름", "철갑·분열", "산호초의 철갑형과 세라믹형이 있습니다. 포격으로 대응하세요.", "Cannon"),
                 new("산호 해파리", "ReefJelly", "ReefJelly", "외피에 따라 다름", "외피에 따라 다름", "은신 가능", "은신 개체와 빠른 개체가 섞여 나타납니다.", "Wizard"),
-                new("폭풍 철갑", "StormBloom", "StormBloom", "1", "2.2", "철갑", "포격과 비전 공격으로 철갑을 뚫을 수 있습니다.", "ArcaneShot"),
-                new("결정 세라믹", "CrystalBloom", "CrystalBloom", "10", "4.5", "분열", "결정 외피 내부에 분홍 침식체가 숨어 있습니다.", "ShellShot")
+                new("폭풍 철갑", "StormBloom", "StormBloom", BloomType.Lead, "철갑", "포격과 비전 공격으로 철갑을 뚫을 수 있습니다.", "ArcaneShot"),
+                new("결정 세라믹", "CrystalBloom", "CrystalBloom", BloomType.Ceramic, "분열", "결정 외피 내부에 분홍 침식체가 숨어 있습니다.", "ShellShot")
             },
             new EnemyEntry[]
             {
-                new("정찰 비행선", "Airship", "ScoutAirship", "60", "0.9", "비행선", "격파하면 푸른 침식체 셋으로 갈라집니다.", "Cannon"),
-                new("아이어노스", "Airship", "Airship", "스테이지별", "0.9", "회복", "시간이 지나면 체력을 회복합니다. 화력을 집중하세요.", "CannonElite"),
-                new("볼텍스", "StormShip", "StormShip", "스테이지별", "1.35", "돌풍", "돌풍이 시작되면 이동 속도가 빨라지고 주변 타워의 공격 속도가 느려집니다.", "FrostShot"),
-                new("글라키에스", "GlacierShip", "GlacierShip", "스테이지별", "0.9", "빙결", "분열체를 부르고 가까운 타워를 얼립니다. 화력을 나눠 배치하세요.", "ShellShot"),
-                new("화염룡 이그니스", "Ignis", "Ignis", "스테이지별", "1.05", "화염", "불꽃으로 주변 타워의 공격 속도를 낮춥니다. 타워를 분산하세요.", "FrostShot")
+                new("정찰 비행선", "Airship", "ScoutAirship", Campaign.ScoutHealth.ToString(), BossBloomBehaviour.SpeedFor(BossType.Scout).ToString("0.##"), "비행선", "격파하면 푸른 침식체 셋으로 갈라집니다.", "Cannon"),
+                new("아이어노스", "Airship", "Airship", "스테이지별", BossBloomBehaviour.SpeedFor(BossType.Ironos).ToString("0.##"), "회복", "시간이 지나면 체력을 회복합니다. 화력을 집중하세요.", "CannonElite"),
+                new("볼텍스", "StormShip", "StormShip", "스테이지별", BossBloomBehaviour.SpeedFor(BossType.Vortex).ToString("0.##"), "돌풍", "돌풍이 시작되면 이동 속도가 빨라지고 주변 타워의 공격 속도가 느려집니다.", "FrostShot"),
+                new("글라키에스", "GlacierShip", "GlacierShip", "스테이지별", BossBloomBehaviour.SpeedFor(BossType.Glacies).ToString("0.##"), "빙결", "분열체를 부르고 가까운 타워를 얼립니다. 화력을 나눠 배치하세요.", "ShellShot"),
+                new("화염룡 이그니스", "Ignis", "Ignis", "스테이지별", BossBloomBehaviour.SpeedFor(BossType.Ignis).ToString("0.##"), "화염", "불꽃으로 주변 타워의 공격 속도를 낮춥니다. 타워를 분산하세요.", "FrostShot")
             }
         };
 

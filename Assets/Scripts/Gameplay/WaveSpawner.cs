@@ -51,6 +51,7 @@ namespace AstralGuardians.Gameplay
         internal float WarningRemaining { get; private set; }
         internal const float BossWarningDuration = 2.4f;
 
+        private readonly List<(WaveSpawnGroup group, float distance)> _pendingMinions = new();
         private bool _finiteStage;
         private int _minimumCore;
 
@@ -68,6 +69,36 @@ namespace AstralGuardians.Gameplay
             PoolManager.Instance.CreatePool("Bloom", bloomPrefab, 150);
             PoolManager.Instance.CreatePool("Projectile", projectilePrefab, 120);
             PoolManager.Instance.CreatePool("PopEffect", popEffectPrefab, 80);
+        }
+
+        internal void QueueMinions(BloomType type, int count, float distance, bool camo, bool regrow)
+        {
+            var group = new WaveSpawnGroup { bloomType = type, count = count, isCamo = camo, isRegrow = regrow };
+            float farthestSpawn = Mathf.Max(0f, PathManager.Instance.TotalPathLength - 1f);
+            _pendingMinions.Add((group, Mathf.Clamp(distance, 0f, farthestSpawn)));
+        }
+
+        private void Update()
+        {
+            if (Time.deltaTime <= 0f || GameManager.Instance.IsFinished) return;
+            for (int i = _pendingMinions.Count - 1; i >= 0; i--)
+            {
+                var (group, distance) = _pendingMinions[i];
+                if (!HasSpawnRoom(group, distance)) continue;
+
+                SpawnSingleEnemy(group, distance);
+                group.count--;
+                if (group.count == 0) _pendingMinions.RemoveAt(i);
+            }
+        }
+
+        private static bool HasSpawnRoom(WaveSpawnGroup group, float distance)
+        {
+            float radius = BloomEntity.SpacingFor(group.bloomType, group.bossType);
+            foreach (var enemy in BloomEntity.ActiveBlooms)
+                if (Mathf.Abs(enemy.DistanceTravelled - distance) < radius + enemy.SpacingRadius)
+                    return false;
+            return true;
         }
 
         public void StartNextWave()
@@ -113,12 +144,19 @@ namespace AstralGuardians.Gameplay
 
                 for (int i = 0; i < group.count; i++)
                 {
-                    SpawnSingleEnemy(group);
+                    while (GameManager.Instance.IsPaused || !HasSpawnRoom(group, 0f))
+                    {
+                        if (GameManager.Instance.IsFinished) yield break;
+                        yield return null;
+                    }
+                    if (GameManager.Instance.IsFinished) yield break;
+
+                    SpawnSingleEnemy(group, 0f);
                     yield return new WaitForSeconds(group.spawnInterval);
                 }
             }
 
-            while (BloomEntity.ActiveBlooms.Count > 0)
+            while (BloomEntity.ActiveBlooms.Count > 0 || _pendingMinions.Count > 0)
                 yield return new WaitForSeconds(0.25f);
 
             IsSpawning = false;
@@ -141,15 +179,18 @@ namespace AstralGuardians.Gameplay
                 StartNextWave();
         }
 
-        private void SpawnSingleEnemy(WaveSpawnGroup group)
+        private void SpawnSingleEnemy(WaveSpawnGroup group, float distance)
         {
-            Vector3 startPos = PathManager.Instance.GetPointAtDistance(0f);
+            Vector3 startPos = PathManager.Instance.GetPointAtDistance(distance);
             GameObject obj = PoolManager.Instance.Spawn("Bloom", startPos, Quaternion.identity);
             if (obj == null) return;
 
             obj.transform.localScale = Vector3.one;
             if (obj.TryGetComponent(out BloomEntity bloom))
-                bloom.Initialize(group.bloomType, 0f, group.isCamo, group.isRegrow);
+            {
+                bloom.Spawner = this;
+                bloom.Initialize(group.bloomType, distance, group.isCamo, group.isRegrow);
+            }
 
             var bossComp = obj.GetComponent<BossBloomBehaviour>();
             if (group.bossType != BossType.None)

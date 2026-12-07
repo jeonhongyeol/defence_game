@@ -1,5 +1,4 @@
 using System.Collections;
-using AstralGuardians.Core;
 using UnityEngine;
 
 namespace AstralGuardians.Gameplay
@@ -39,6 +38,8 @@ namespace AstralGuardians.Gameplay
             _ => null
         };
 
+        internal static float SpeedFor(BossType type) => type == BossType.Vortex ? 1.10f : type == BossType.Ignis ? .90f : .80f;
+
         private void Awake() => _bloom = GetComponent<BloomEntity>();
 
         public void SetupBoss(BossType type, int hp, bool breachFailsStage = false)
@@ -50,7 +51,8 @@ namespace AstralGuardians.Gameplay
             _lastSkullThreshold = 4;
             _skillTimer = type == BossType.Ignis ? 3.4f : skillInterval;
 
-            _bloom.moveSpeed = type == BossType.Vortex ? 1.35f : type == BossType.Ignis ? 1.05f : .9f;
+            _bloom.moveSpeed = SpeedFor(type);
+            _bloom.SpacingRadius = BloomEntity.SpacingFor(BloomType.Moab, type);
             _bloom.RefreshArtwork(true);
             BattleArt.Active?.Profile?.DiscoverEnemy(type == BossType.Scout ? "ScoutAirship" : Artwork(type));
             BattleArt.Active?.Impact(transform.position, new Color(.97f, .49f, .16f), .75f);
@@ -90,12 +92,7 @@ namespace AstralGuardians.Gameplay
                     ScorchNearbyTowers();
                     break;
                 case BossType.Glacies:
-                    for (int i = 0; i < 3; i++)
-                    {
-                        var minion = PoolManager.Instance.Spawn("Bloom", transform.position, Quaternion.identity);
-                        if (minion != null && minion.TryGetComponent(out BloomEntity b))
-                            b.Initialize(BloomType.Ceramic, Mathf.Max(0f, _bloom.DistanceTravelled - (i * 0.25f)));
-                    }
+                    _bloom.QueueMinions(BloomType.Ceramic, 3);
                     break;
             }
         }
@@ -116,7 +113,7 @@ namespace AstralGuardians.Gameplay
         private IEnumerator VortexStormRoutine()
         {
             float origSpeed = _bloom.moveSpeed;
-            _bloom.moveSpeed = origSpeed * 2.0f;
+            _bloom.moveSpeed = origSpeed * 1.5f;
 
             foreach (var tower in TowerController.ActiveTowers)
             {

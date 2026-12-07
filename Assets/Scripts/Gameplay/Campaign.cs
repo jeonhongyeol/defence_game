@@ -32,6 +32,7 @@ namespace AstralGuardians.Gameplay
     internal static class Campaign
     {
         public const int StagesPerChapter = 10;
+        internal const int ScoutHealth = 72;
         public static readonly string[] Chapters =
         {
             "새벽의 전초선", "안개 낀 늪지", "황금 오아시스", "빙하의 언덕", "잿불 분화구",
@@ -64,7 +65,7 @@ namespace AstralGuardians.Gameplay
                 Wave(130, Group(BloomType.Green, 12, .22f), Group(BloomType.Yellow, 11, .17f),
                     Group(BloomType.Pink, 6, .17f)),
                 Wave(150, Group(BloomType.Lead, 6, .42f), Group(BloomType.Yellow, 12, .16f),
-                    Boss(BossType.Scout, 60))),
+                    Boss(BossType.Scout, ScoutHealth))),
             new("광산의 경고",
                 "광산 기술자 볼트가 철갑 침식체을 발견했습니다. 화살에 강한 적을 포격으로 막고 보급 수레를 지켜 주세요.",
                 "폭약과 식량을 확보했습니다. 기술자들은 광산 깊은 곳에서 철의 파수꾼이 깨어났다고 전했습니다.",
@@ -227,7 +228,7 @@ namespace AstralGuardians.Gameplay
             count = 1,
             startDelay = 1f,
             bossType = type,
-            bossHp = hp,
+            bossHp = type == BossType.Scout ? hp : Mathf.CeilToInt(hp * 1.2f),
             bossBreachFailsStage = true
         };
     }
