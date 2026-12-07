@@ -45,7 +45,7 @@ namespace AstralGuardians.Gameplay
                 _worldPanel == WorldPanel.Leaderboard ? "명예의 전당" : tab >= 0 ? ServiceNames[tab] : "작전 본부";
             var header = new Rect(frame.x + 106f, frame.y + 8f, 284f, 44f);
             Image(header, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
-            Label(header, title, _title, Gold);
+            Label(Inset(header, 10f), title, _title, Gold);
             DrawWallet(frame.xMax - 242f, frame.y + 14f);
             if (WorldButton(new Rect(frame.x + 19f, frame.y + 14f, 75f, 36f), "뒤로"))
             {
@@ -76,7 +76,11 @@ namespace AstralGuardians.Gameplay
                 default: DrawServiceIndex(body); break;
             }
             if (!string.IsNullOrEmpty(_armoryMessage))
-                Label(new Rect(body.x, frame.yMax - 24f, body.width, 19f), _armoryMessage, _center, Gold);
+            {
+                Rect notice = new(frame.center.x - 176f, frame.yMax - 26f, 352f, 21f);
+                Panel(notice, Ink, Rim);
+                Label(Inset(notice, 3f), _armoryMessage, _center, Gold);
+            }
         }
 
         private void DrawServiceIndex(Rect body)

@@ -3,16 +3,16 @@ using UnityEngine;
 namespace AstralGuardians.Gameplay
 {
     internal enum MusicMode { World, Battle, Boss }
-    internal enum SoundCue { Bow, Cannon, Ice, Magic, Pop, Impact, Alert, Wave, Win, Loss, Confirm }
+    internal enum SoundCue { Bow, Cannon, Ice, Magic, Pop, Impact, Alert, Wave, Win, Loss, Confirm, Sword }
 
     public sealed class BattleSound : MonoBehaviour
     {
-        private static readonly float[] CueVolume = { .24f, .33f, .23f, .20f, .24f, .28f, .57f, .28f, .45f, .41f, .31f };
+        private static readonly float[] CueVolume = { .24f, .33f, .23f, .20f, .24f, .28f, .57f, .28f, .45f, .41f, .31f, .39f };
         private readonly AudioSource[] _music = new AudioSource[2];
         private readonly AudioSource[] _voices = new AudioSource[8];
         private readonly AudioClip[] _tracks = new AudioClip[3];
-        private readonly AudioClip[] _clips = new AudioClip[11];
-        private readonly float[] _lastCue = new float[11];
+        private readonly AudioClip[] _clips = new AudioClip[CueVolume.Length];
+        private readonly float[] _lastCue = new float[CueVolume.Length];
         private ArmoryProfile _profile;
         private int _activeTrack;
         private int _nextVoice;

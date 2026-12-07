@@ -37,10 +37,17 @@ namespace AstralGuardians.Gameplay
         public UnityEvent<float> onSkill2CooldownRatio;
 
         private float _attackTimer;
+        private float _swordHitAt;
+        private BloomEntity _swordTarget;
+        private int _swordTargetVersion;
         private readonly List<BloomEntity> _frozenBuffer = new();
 
         private void OnEnable() => ActiveHero = this;
-        private void OnDisable() { if (ActiveHero == this) ActiveHero = null; }
+        private void OnDisable()
+        {
+            _swordTarget = null;
+            if (ActiveHero == this) ActiveHero = null;
+        }
 
         private void Start()
         {
@@ -85,6 +92,24 @@ namespace AstralGuardians.Gameplay
         private void HandleAutoAttack()
         {
             _attackTimer -= Time.deltaTime;
+            if (_swordTarget != null)
+            {
+                if (Time.time < _swordHitAt) return;
+
+                BloomEntity pending = _swordTarget;
+                _swordTarget = null;
+                if (pending.isActiveAndEnabled && pending.SpawnVersion == _swordTargetVersion)
+                {
+                    BattleArt.Active?.SwordStrike(transform.position, pending.transform.position);
+                    BattleArt.Active?.Sound?.Play(SoundCue.Sword, pending.transform.position.x);
+                    HitTarget(pending, DamageType.Fire);
+                }
+                else
+                {
+                    _attackTimer = 0f;
+                }
+            }
+
             if (_attackTimer > 0f) return;
 
             bool canSeeCamo = (heroId == HeroId.Silvia || heroId == HeroId.Arcana || currentLevel >= 5);
@@ -92,24 +117,38 @@ namespace AstralGuardians.Gameplay
             if (target == null) return;
 
             _attackTimer = baseAttackInterval;
+            if (TryGetComponent(out ActorMotion motion))
+                motion.AttackToward(target.transform.position, heroId == HeroId.Leona);
+            else if (TryGetComponent(out SpriteRenderer renderer))
+                renderer.flipX = target.transform.position.x < transform.position.x;
+
+            if (heroId == HeroId.Leona)
+            {
+                _swordTarget = target;
+                _swordTargetVersion = target.SpawnVersion;
+                _swordHitAt = Time.time + ActorMotion.SwordWindup;
+                return;
+            }
+
             DamageType dmgType = heroId switch
             {
-                HeroId.Leona => DamageType.Fire,
                 HeroId.Silvia => DamageType.Sharp,
                 HeroId.Volt => DamageType.Explosion,
                 HeroId.Arcana => DamageType.Magic,
                 _ => DamageType.Magic
             };
 
-            int finalDamage = baseDamage + (currentLevel / 3);
-            if (TryGetComponent(out ActorMotion motion)) motion.AttackToward(target.transform.position);
-            else if (TryGetComponent(out SpriteRenderer renderer))
-                renderer.flipX = target.transform.position.x < transform.position.x;
             BattleArt.Active?.Attack(target.transform.position, transform.position,
                 BattleArt.AttackColor(dmgType), false);
             BattleArt.Active?.Sound?.Play(BattleSound.CueFor(dmgType), transform.position.x);
-            target.TakeDamage(finalDamage, dmgType);
-            GainExperience(finalDamage * 2.5f);
+            HitTarget(target, dmgType);
+        }
+
+        private void HitTarget(BloomEntity target, DamageType type)
+        {
+            int damage = baseDamage + currentLevel / 3;
+            target.TakeDamage(damage, type);
+            GainExperience(damage * 2.5f);
         }
 
         public void GainExperience(float amount)

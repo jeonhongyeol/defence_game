@@ -111,7 +111,7 @@ namespace AstralGuardians.Gameplay
         {
             float age = Time.unscaledTime - _sceneEnteredAt;
             if (age < .52f)
-                Fill(new Rect(0f, 0f, hud.Width, hud.Height), new Color(.018f, .04f, .044f, (.52f - age) * 1.8f), 0f);
+                DimScreen(new Color(.018f, .04f, .044f, (.52f - age) * 1.8f));
             if (age < 2.2f)
             {
                 var banner = new Rect(hud.Width * .5f - 210f, hud.Height * .22f, 420f, 61f);
@@ -130,7 +130,7 @@ namespace AstralGuardians.Gameplay
 
         private void DrawDialog(BattleLayout hud)
         {
-            Shade(hud);
+            Shade();
             var box = new Rect(hud.Width * .5f - 184f, hud.Height * .5f - 109f, 368f, 218f);
             Panel(box, Ink, Gold);
             string heading = _dialog switch
@@ -353,7 +353,7 @@ namespace AstralGuardians.Gameplay
 
         private void DrawResult(BattleLayout hud)
         {
-            Shade(hud);
+            Shade();
             bool cleared = _game.IsStageClear;
             bool next = cleared && _stageIndex + 1 < Campaign.Stages.Length;
             var frame = new Rect(hud.Width * .5f - 238f, (hud.Height - 340f) * .5f, 476f, 340f);
@@ -442,16 +442,35 @@ namespace AstralGuardians.Gameplay
             return clicked;
         }
 
+        private static readonly GUIContent HudLabel = new();
+
         private static void Label(Rect rect, string text, GUIStyle style, Color color)
         {
+            if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(text)) return;
             Color previous = GUI.contentColor;
+            int fontSize = style.fontSize;
+            HudLabel.text = text;
+            while (style.fontSize > 9 &&
+                (style.CalcHeight(HudLabel, rect.width) > rect.height ||
+                    (!style.wordWrap && style.CalcSize(HudLabel).x > rect.width)))
+                style.fontSize--;
+
             GUI.contentColor = color;
-            GUI.Label(rect, text, style);
+            GUI.Label(rect, HudLabel, style);
+            style.fontSize = fontSize;
             GUI.contentColor = previous;
         }
 
-        private static void Shade(BattleLayout hud) =>
-            Fill(new Rect(0f, 0f, hud.Width, hud.Height), new Color(.025f, .075f, .060f, .48f), 0f);
+        private static void Shade() => DimScreen(new Color(.015f, .038f, .047f, .60f));
+
+        private static void DimScreen(Color color)
+        {
+            // Dim the entire rendered screen, including the space outside the safe-area HUD.
+            Matrix4x4 previous = GUI.matrix;
+            GUI.matrix = Matrix4x4.identity;
+            Fill(new Rect(0f, 0f, Screen.width, Screen.height), color, 0f);
+            GUI.matrix = previous;
+        }
 
         private static void Panel(Rect rect, Color fill, Color border)
         {
@@ -470,19 +489,25 @@ namespace AstralGuardians.Gameplay
 
         private void CreateHudStyles()
         {
+            Font displayFont = Resources.Load<Font>("CampaignSansDisplay") ?? _font;
             _heading = new GUIStyle(GUI.skin.label)
             {
-                font = _font, fontSize = 23, fontStyle = FontStyle.Bold, normal = { textColor = Color.white }
+                font = displayFont, fontSize = 23, padding = new RectOffset(0, 0, 0, 0),
+                fontStyle = FontStyle.Normal, normal = { textColor = Color.white }
             };
             _title = new GUIStyle(_heading)
             {
-                alignment = TextAnchor.MiddleCenter, fontSize = 29, fontStyle = FontStyle.BoldAndItalic
+                alignment = TextAnchor.MiddleCenter, fontSize = 25
             };
             _body = new GUIStyle(GUI.skin.label)
             {
-                font = _font, fontSize = 14, wordWrap = true, normal = { textColor = Color.white }
+                font = _font, fontSize = 14, padding = new RectOffset(0, 0, 0, 0),
+                wordWrap = true, normal = { textColor = Color.white }
             };
-            _center = new GUIStyle(_body) { alignment = TextAnchor.MiddleCenter, wordWrap = false, fontStyle = FontStyle.Bold };
+            _center = new GUIStyle(_body)
+            {
+                font = displayFont, alignment = TextAnchor.MiddleCenter, wordWrap = false
+            };
         }
     }
 }

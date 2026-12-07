@@ -10,8 +10,8 @@ namespace AstralGuardians.Gameplay
         private void DrawPreparation(Rect body)
         {
             var stage = Campaign.Stages[_selectedStage];
-            Rect left = new(body.x + 3f, body.y, 315f, 266f);
-            Rect right = new(body.x + 330f, body.y, 313f, 266f);
+            Rect left = new(body.x + 3f, body.y, 315f, 262f);
+            Rect right = new(body.x + 330f, body.y, 313f, 262f);
             WorldFrame(left);
             WorldFrame(right);
             var map = new Rect(left.x + 13f, left.y + 14f, 289f, 150f);
@@ -24,7 +24,7 @@ namespace AstralGuardians.Gameplay
                     string art = BossBloomBehaviour.Artwork(group.bossType) ??
                         BloomEntity.ArtworkFor(group.bloomType, _selectedStage, group.isCamo);
                     if (threats.Count >= 5 || !threats.Add(art)) continue;
-                    Rect icon = new(map.x + 7f + (threats.Count - 1) * 49f, map.yMax - 46f, 43f, 43f);
+                    Rect icon = new(map.x + 9f + (threats.Count - 1) * 47f, map.yMax - 48f, 41f, 41f);
                     Panel(icon, Ink, Gold);
                     Image(Inset(icon, 4f), art, Color.white);
                 }
@@ -60,11 +60,11 @@ namespace AstralGuardians.Gameplay
             {
                 int mask = 1 << i;
                 bool selected = (_plannedBoosters & mask) != 0;
-                var card = new Rect(right.x + 14f + i * 96f, right.y + 172f, 90f, 76f);
+                var card = new Rect(right.x + 14f + i * 96f, right.y + 168f, 90f, 83f);
                 Panel(card, selected ? Green : Ink, selected ? Gold : Rim);
-                Image(new Rect(card.x + 21f, card.y + 5f, 48f, 38f), BoosterArt[i], Color.white);
-                Label(new Rect(card.x, card.y + 42f, card.width, 18f), BoosterNames[i], _center, Cream);
-                Label(new Rect(card.x, card.y + 59f, card.width, 16f), $"{BoosterCost[i]} 골드", _center, Gold);
+                Image(new Rect(card.x + 21f, card.y + 5f, 48f, 36f), BoosterArt[i], Color.white);
+                Label(new Rect(card.x + 4f, card.y + 42f, card.width - 8f, 18f), BoosterNames[i], _center, Cream);
+                Label(new Rect(card.x + 4f, card.y + 61f, card.width - 8f, 17f), $"{BoosterCost[i]} 골드", _center, Gold);
                 if (Hit(card, true)) _plannedBoosters ^= mask;
                 if ((_plannedBoosters & mask) != 0) cost += BoosterCost[i];
             }

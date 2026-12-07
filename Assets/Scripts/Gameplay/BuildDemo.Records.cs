@@ -31,18 +31,29 @@ namespace AstralGuardians.Gameplay
                 return;
             }
 
+            bool soloRecord = _rankedStages.Count == 1;
             for (int position = 0; position < 3 && position < _rankedStages.Count; position++)
             {
                 int stage = _rankedStages[position];
                 float x = frame.x + 79f + (position == 0 ? 162f : position == 1 ? 0f : 324f);
-                float y = frame.y + (position == 0 ? 59f : 77f);
-                var card = new Rect(x, y, 151f, 107f);
+                float y = frame.y + (position == 0 ? 59f : 73f);
+                var card = soloRecord ? new Rect(frame.center.x - 151f, frame.y + 70f, 302f, 227f) :
+                    new Rect(x, y + 7f, 151f, 107f);
                 Panel(card, Ink, position == 0 ? Gold : Rim);
-                Image(new Rect(card.x + 53f, card.y - 5f, 45f, 31f), Crowns[position], Color.white);
-                Image(new Rect(card.x + 13f, card.y + 27f, 125f, 43f), Campaign.Backdrop(stage), Color.white, ScaleMode.ScaleAndCrop);
-                Label(new Rect(card.x, card.y + 69f, card.width, 21f), $"{position + 1}위 · {stage + 1}단계", _center, Cream);
-                DrawStars(new Rect(card.center.x - 27f, card.y + 87f, 54f, 17f), Campaign.Stars(stage));
+                float artHeight = soloRecord ? 123f : 43f;
+                Image(new Rect(card.center.x - 22.5f, card.y + 2f, 45f, 30f), Crowns[position], Color.white);
+                Image(new Rect(card.x + 12f, card.y + 31f, card.width - 24f, artHeight),
+                    Campaign.Backdrop(stage), Color.white, ScaleMode.ScaleAndCrop);
+                Label(new Rect(card.x + 5f, card.y + 31f + artHeight, card.width - 10f, 18f),
+                    $"{position + 1}위 · {stage + 1}단계", _center, Cream);
+                if (soloRecord)
+                    Label(new Rect(card.x + 12f, card.y + 174f, card.width - 24f, 21f),
+                        Campaign.Stages[stage].Title, _center, Gold);
+                float starY = soloRecord ? card.yMax - 27f : card.yMax - 15f;
+                DrawStars(new Rect(card.center.x - 27f, starY, 54f, soloRecord ? 21f : 13f), Campaign.Stars(stage));
             }
+
+            if (_rankedStages.Count <= 3) return;
 
             int first = 3 + _rankPage * 3;
             for (int row = 0; row < 3 && first + row < _rankedStages.Count; row++)

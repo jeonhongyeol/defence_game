@@ -1,4 +1,4 @@
-Campaign Sans is a Korean and Basic Latin subset of Noto Sans CJK KR Regular.
+Campaign Sans and Campaign Sans Display are subsets of Noto Sans CJK KR Regular and Bold, respectively.
 Copyright 2010-2012, Google Corporation.
 https://github.com/notofonts/noto-cjk
 

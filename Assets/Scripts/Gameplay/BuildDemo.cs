@@ -347,9 +347,12 @@ namespace AstralGuardians.Gameplay
         private void SetUpHero()
         {
             Vector3 position = _heroPosition;
-            var renderer = _art.Place(CurrentHeroArt(), position, 1.51f, 13);
-            _art.Shadow(position + Vector3.down * .43f, 1.05f, renderer.transform);
-            _hero = renderer.gameObject.AddComponent<HeroController>();
+            var actor = new GameObject("Battle Hero");
+            actor.transform.SetParent(_art.transform);
+            actor.transform.position = position;
+            var renderer = _art.Place(CurrentHeroArt(), position, 1.51f, 13, actor.transform);
+            _art.Shadow(position + Vector3.down * .43f, 1.05f, actor.transform);
+            _hero = actor.AddComponent<HeroController>();
             _hero.heroId = _armory.SelectedHero;
             _hero.attackRange = 3.5f;
             _hero.baseDamage += _armory.Weapon + _armory.RuneBonus(4) + _armory.RuneSetBonus;
@@ -357,7 +360,7 @@ namespace AstralGuardians.Gameplay
             _hero.skill2Cooldown = 24f;
             _hero.skill2UnlockLevel = 3;
             _hero.xpToNextLevel = 20f;
-            renderer.gameObject.AddComponent<ActorMotion>().Configure(renderer);
+            actor.AddComponent<ActorMotion>().Configure(renderer);
             _hero.onHeroLevelUp = new UnityEvent<int>();
             _hero.onHeroLevelUp.AddListener(level =>
             {

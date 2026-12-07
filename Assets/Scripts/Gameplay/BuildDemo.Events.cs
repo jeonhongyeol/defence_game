@@ -55,7 +55,7 @@ namespace AstralGuardians.Gameplay
             float remaining = _spawner.WarningRemaining;
             float elapsed = WaveSpawner.BossWarningDuration - remaining;
             float pulse = .53f + Mathf.Sin(elapsed * 9f) * .17f;
-            Fill(new Rect(0f, 0f, hud.Width, hud.Height), new Color(.33f, .045f, .021f, .33f * pulse), 0f);
+            DimScreen(new Color(.33f, .045f, .021f, .33f * pulse));
             var silhouette = new Rect(hud.Width * .62f, hud.Height * .05f, hud.Width * .35f, hud.Height * .49f);
             Image(silhouette, BossBloomBehaviour.Artwork(boss), new Color(1f, .84f, .64f, .91f));
             float width = Mathf.Lerp(405f, 476f, Mathf.SmoothStep(0f, 1f, elapsed / .25f));

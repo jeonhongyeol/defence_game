@@ -4,34 +4,51 @@ namespace AstralGuardians.Gameplay
 {
     public sealed class ActorMotion : MonoBehaviour
     {
+        internal const float SwordWindup = .12f;
+        private const float SwordRecovery = .23f;
         private SpriteRenderer _renderer;
         private Vector3 _baseScale;
         private Quaternion _baseRotation;
-        private float _attackAt = -1f;
-        private float _direction;
+        private Vector3 _basePosition;
+        private float _attackAt = float.NegativeInfinity;
+        private Vector2 _direction;
+        private bool _sword;
 
         internal void Configure(SpriteRenderer renderer)
         {
             _renderer = renderer;
-            _baseScale = transform.localScale;
-            _baseRotation = transform.localRotation;
+            _baseScale = renderer.transform.localScale;
+            _baseRotation = renderer.transform.localRotation;
+            _basePosition = renderer.transform.localPosition;
         }
 
-        internal void AttackToward(Vector3 position)
+        internal void AttackToward(Vector3 position, bool sword = false)
         {
-            _direction = position.x < transform.position.x ? -1f : 1f;
-            _renderer.flipX = _direction < 0f;
+            _direction = (position - transform.position).normalized;
+            _renderer.flipX = _direction.x < 0f;
             _attackAt = Time.time;
+            _sword = sword;
         }
 
         private void LateUpdate()
         {
             if (_renderer == null) return;
-            float phase = Mathf.Repeat(Time.time * 1.65f + transform.position.x, Mathf.PI * 2f);
-            float punch = Mathf.Max(0f, 1f - (Time.time - _attackAt) * 5f);
-            transform.localScale = Vector3.Scale(_baseScale,
-                new Vector3(1f + punch * .09f, 1f + Mathf.Sin(phase) * .028f - punch * .075f, 1f));
-            transform.localRotation = _baseRotation * Quaternion.Euler(0f, 0f, -_direction * punch * 9f);
+
+            Transform visual = _renderer.transform;
+            float elapsed = Time.time - _attackAt;
+            if (_sword)
+            {
+                float swing = elapsed < SwordWindup
+                    ? -.24f * Mathf.SmoothStep(0f, 1f, elapsed / SwordWindup)
+                    : .48f * (1f - Mathf.SmoothStep(0f, 1f, (elapsed - SwordWindup) / SwordRecovery));
+                visual.localPosition = _basePosition + (Vector3)_direction * swing;
+                visual.localRotation = _baseRotation * Quaternion.Euler(0f, 0f, -_direction.x * swing * 36f);
+                return;
+            }
+
+            float punch = Mathf.Max(0f, 1f - elapsed * 5f);
+            visual.localScale = Vector3.Scale(_baseScale, new Vector3(1f + punch * .09f, 1f - punch * .075f, 1f));
+            visual.localRotation = _baseRotation * Quaternion.Euler(0f, 0f, -_direction.x * punch * 9f);
         }
     }
 }

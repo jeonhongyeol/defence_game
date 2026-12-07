@@ -34,7 +34,13 @@ namespace AstralGuardians.Gameplay
                 BattleArt.Active.Shadow(transform.position + Vector3.down * .2f, .58f, transform);
             }
         }
-        private void OnEnable() => ActiveBlooms.Add(this);
+        internal int SpawnVersion { get; private set; }
+
+        private void OnEnable()
+        {
+            SpawnVersion++;
+            ActiveBlooms.Add(this);
+        }
         private void OnDisable() => ActiveBlooms.Remove(this);
 
         public void Initialize(BloomType type, float startDist, bool camo = false, bool regrow = false)

@@ -166,7 +166,7 @@ namespace AstralGuardians.Gameplay
 
         private void DrawWorldPanel(BattleLayout hud, int unlocked)
         {
-            Shade(hud);
+            Shade();
             if (_worldPanel == WorldPanel.Daily)
             {
                 DrawDailyRewards(hud);
@@ -233,22 +233,37 @@ namespace AstralGuardians.Gameplay
         private Texture2D RoutePreview(int index)
         {
             if (_routePreviews.TryGetValue(index, out Texture2D preview)) return preview;
-            const int width = 160, height = 66;
-            var pixels = new Color32[width * height];
+            const int width = 384, height = 168;
+            const float radius = 4.8f;
+            var coverage = new byte[width * height];
             Vector3[] route = RouteForStage(index);
             for (int segment = 0; segment < route.Length - 1; segment++)
-                for (int sample = 0; sample <= 30; sample++)
+                for (int sample = 0; sample <= 90; sample++)
                 {
                     Vector3 point = PathManager.EvaluateCatmullRom(route[Mathf.Max(0, segment - 1)],
-                        route[segment], route[segment + 1], route[Mathf.Min(route.Length - 1, segment + 2)], sample / 30f);
-                    int x = Mathf.RoundToInt(Mathf.InverseLerp(-8.2f, 5.1f, point.x) * (width - 1));
-                    int y = Mathf.RoundToInt(Mathf.InverseLerp(-3.7f, 3.7f, point.y) * (height - 1));
-                    for (int dy = -2; dy <= 2; dy++)
-                        for (int dx = -2; dx <= 2; dx++)
-                            if (dx * dx + dy * dy <= 5 && x + dx >= 0 && x + dx < width && y + dy >= 0 && y + dy < height)
-                                pixels[(y + dy) * width + x + dx] = new Color32(255, 222, 137, 235);
+                        route[segment], route[segment + 1], route[Mathf.Min(route.Length - 1, segment + 2)], sample / 90f);
+                    float x = Mathf.Lerp(7f, width - 8f, Mathf.InverseLerp(-8.2f, 5.1f, point.x));
+                    float y = Mathf.Lerp(7f, height - 8f, Mathf.InverseLerp(-3.7f, 3.7f, point.y));
+                    for (int dy = -6; dy <= 6; dy++)
+                        for (int dx = -6; dx <= 6; dx++)
+                        {
+                            int px = (int)x + dx;
+                            int py = (int)y + dy;
+                            float distance = new Vector2(px - x, py - y).magnitude;
+                            byte alpha = (byte)Mathf.RoundToInt(Mathf.Clamp01(radius + .5f - distance) * 240f);
+                            int pixel = py * width + px;
+                            if (alpha > coverage[pixel]) coverage[pixel] = alpha;
+                        }
                 }
-            preview = new Texture2D(width, height, TextureFormat.RGBA32, false);
+
+            var pixels = new Color32[coverage.Length];
+            for (int i = 0; i < pixels.Length; i++)
+                pixels[i] = new Color32(255, 223, 155, coverage[i]);
+            preview = new Texture2D(width, height, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
             preview.SetPixels32(pixels);
             preview.Apply(false, true);
             _routePreviews.Add(index, preview);
@@ -265,7 +280,8 @@ namespace AstralGuardians.Gameplay
         private void WorldFrame(Rect rect)
         {
             Image(rect, "WoodFrame", Color.white, ScaleMode.StretchToFill);
-            Fill(Inset(rect, 11f), new Color(.12f, .08f, .055f, .82f), 10f);
+            Fill(Inset(rect, 8f), new Color(.43f, .26f, .15f, .94f), 8f);
+            Fill(Inset(rect, 9.5f), new Color(.13f, .087f, .071f, .97f), 7f);
         }
 
         private bool WorldButton(Rect rect, string text, bool gold = false, bool enabled = true)
