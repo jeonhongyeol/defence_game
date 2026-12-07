@@ -10,6 +10,10 @@ namespace AstralGuardians.Gameplay
         public readonly string Debrief;
         public readonly int Lives;
         public readonly int Gold;
+        public int MinimumCore { get; set; } = 1;
+        public bool HasBoss => Waves[^1].groups.Exists(group => group.bossType != BossType.None);
+        public string Objective => HasBoss ? $"보스 격파 · {Waves.Count} 웨이브 방어" :
+            MinimumCore > 1 ? $"코어 {MinimumCore} 이상 · {Waves.Count} 웨이브 방어" : $"{Waves.Count} 웨이브 방어";
         public readonly List<WaveDefinition> Waves;
 
         public CampaignStage(string title, string briefing, string debrief, int lives, int gold,
@@ -27,10 +31,27 @@ namespace AstralGuardians.Gameplay
 
     internal static class Campaign
     {
-        public const int StagesPerChapter = 3;
-        public static readonly string[] Chapters = { "새벽의 전초선", "폭풍의 회랑", "별빛의 심장" };
+        public const int StagesPerChapter = 10;
+        public static readonly string[] Chapters =
+        {
+            "새벽의 전초선", "에메랄드 밀림", "황금 오아시스", "빙하의 언덕", "잿불 분화구",
+            "침몰한 해안", "자수정 동굴", "하늘 정원", "별빛 성소", "황혼의 성채"
+        };
+        private static readonly string[] Backdrops =
+        {
+            "Forest", "Jungle", "Oasis", "Tundra", "Crater", "Coast", "Cavern", "SkyGarden", "SanctumScene", "Citadel"
+        };
+        private static readonly string[] Locations =
+        {
+            "전령의 길", "바깥 방벽", "빛의 샘", "룬 교차로", "수호자의 다리",
+            "침식 관문", "잃어버린 제단", "정찰 기지", "코어의 문", "마지막 파수꾼"
+        };
 
-        public static readonly CampaignStage[] Stages =
+        public static string Backdrop(int stage) =>
+            stage >= 3 && stage < 6 ? "StormScene" :
+            stage >= 6 && stage < 9 ? "SanctumScene" : Backdrops[stage / StagesPerChapter];
+
+        private static readonly CampaignStage[] Prologue =
         {
             new("꺼져 가는 봉화",
                 "레오나가 쓰러진 전령에게서 마지막 봉화의 위치를 알아냈습니다. 코어를 지켜 피난 행렬에 길을 밝혀 주세요.",
@@ -114,6 +135,50 @@ namespace AstralGuardians.Gameplay
                 Wave(160, Group(BloomType.Ceramic, 12, .42f), Group(BloomType.Pink, 15, .28f)),
                 Wave(190, Group(BloomType.Ceramic, 6, .55f, true), Boss(BossType.Glacies, 115)))
         };
+
+        public static readonly CampaignStage[] Stages = BuildStages();
+
+        private static CampaignStage[] BuildStages()
+        {
+            var stages = new CampaignStage[Chapters.Length * StagesPerChapter];
+            System.Array.Copy(Prologue, stages, Prologue.Length);
+            for (int index = Prologue.Length; index < stages.Length; index++)
+            {
+                int region = index / StagesPerChapter;
+                int mission = index % StagesPerChapter;
+                int lives = 32 + region * 3;
+                int waveCount = 4 + (region + mission) % 4;
+                bool bossStage = mission == StagesPerChapter - 1;
+                bool holdCore = !bossStage && mission % 3 == 1;
+                var waves = new WaveDefinition[waveCount];
+                for (int wave = 0; wave < waveCount; wave++)
+                {
+                    int count = 6 + region + (mission + wave * 2) % 8;
+                    float spacing = Mathf.Max(.27f, .69f - region * .025f - wave * .038f);
+                    BloomType front = (BloomType)(1 + (mission * 3 + region + wave) % 7);
+                    BloomType flanks = (BloomType)(1 + (mission + region * 2 + wave * 2) % 7);
+                    var first = Group(front, count, spacing, region >= 2 && wave % 2 == 1);
+                    var second = Group(flanks, 3 + region / 2 + wave, spacing + .13f, region >= 4 && mission % 2 == 0);
+                    int reward = 105 + region * 7 + wave * 8;
+                    waves[wave] = bossStage && wave == waveCount - 1
+                        ? Wave(reward, first, Boss((BossType)(1 + region % 3), 95 + region * 14))
+                        : Wave(reward, first, second);
+                }
+
+                string name = $"{Chapters[region]} · {Locations[mission]}";
+                string briefing = bossStage ? "마지막 파수꾼이 나타났습니다. 비행선이 코어에 닿기 전에 격파하세요."
+                    : holdCore ? "코어의 방어선을 지켜야 다음 작전이 열립니다. 목표 체력을 유지하세요."
+                    : "침식체가 새 경로로 접근합니다. 길의 굽이가 잘 보이는 곳에 수호자를 배치하세요.";
+                string debrief = index == stages.Length - 1 ? "황혼의 성채를 탈환했습니다. 백 번째 전투의 별빛이 모든 전장을 밝힙니다."
+                    : bossStage ? "파수꾼을 격파했습니다. 다음 지역으로 향하는 길이 열렸습니다."
+                    : "방어 임무를 완료했습니다. 다음 작전이 열렸습니다.";
+                stages[index] = new CampaignStage(name, briefing, debrief, lives, 310 + region * 19, waves)
+                {
+                    MinimumCore = holdCore ? Mathf.CeilToInt(lives * .55f) : 1
+                };
+            }
+            return stages;
+        }
 
         public static int Stars(int stage) => Mathf.Clamp(PlayerPrefs.GetInt(SaveKey(stage), 0), 0, 3);
 

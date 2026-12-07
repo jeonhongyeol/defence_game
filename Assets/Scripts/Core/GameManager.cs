@@ -26,7 +26,8 @@ namespace AstralGuardians.Core
         public bool IsFastForward { get; private set; }
         public bool IsPaused { get; private set; }
         public bool IsStageClear { get; private set; }
-        public bool IsFinished => IsStageClear || CurrentLives <= 0;
+        public bool IsStageFailed { get; private set; }
+        public bool IsFinished => IsStageClear || IsStageFailed;
 
         internal void ConfigureStage(int lives, int gold, int waveCount)
         {
@@ -77,11 +78,15 @@ namespace AstralGuardians.Core
             CurrentLives = Mathf.Max(0, CurrentLives - damage);
             onLivesChanged?.Invoke(CurrentLives);
 
-            if (CurrentLives <= 0)
-            {
-                Time.timeScale = 0f;
-                onGameOver?.Invoke();
-            }
+            if (CurrentLives <= 0) FailStage();
+        }
+
+        internal void FailStage()
+        {
+            if (IsFinished) return;
+            IsStageFailed = true;
+            Time.timeScale = 0f;
+            onGameOver?.Invoke();
         }
 
         public void AdvanceWave(int nextWave)

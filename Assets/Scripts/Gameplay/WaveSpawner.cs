@@ -49,11 +49,13 @@ namespace AstralGuardians.Gameplay
         public int CompletedWaves => _currentWaveIndex;
 
         private bool _finiteStage;
+        private int _minimumCore;
 
-        internal void ConfigureStage(List<WaveDefinition> stageWaves)
+        internal void ConfigureStage(List<WaveDefinition> stageWaves, int minimumCore)
         {
             waves = stageWaves;
             _finiteStage = true;
+            _minimumCore = minimumCore;
         }
 
         private int _currentWaveIndex;
@@ -104,7 +106,11 @@ namespace AstralGuardians.Gameplay
                 HeroController.ActiveHero.OnWaveCompletedBonus();
 
             if (_finiteStage && _currentWaveIndex == waves.Count)
-                GameManager.Instance.CompleteStage();
+            {
+                var game = GameManager.Instance;
+                if (game.CurrentLives >= _minimumCore) game.CompleteStage();
+                else game.FailStage();
+            }
 
             onWaveCompleted?.Invoke();
 

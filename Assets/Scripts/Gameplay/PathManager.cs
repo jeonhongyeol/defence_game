@@ -92,7 +92,7 @@ namespace AstralGuardians.Gameplay
             return Vector3.Lerp(_lutPoints[prevIdx], _lutPoints[nextIdx], alpha);
         }
 
-        private static Vector3 EvaluateCatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
+        internal static Vector3 EvaluateCatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
         {
             float t2 = t * t;
             float t3 = t2 * t;

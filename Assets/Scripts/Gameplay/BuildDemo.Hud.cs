@@ -96,7 +96,7 @@ namespace AstralGuardians.Gameplay
             Fill(new Rect(x - 15f, y - 14f, 310f, 234f), new Color(.028f, .076f, .071f, .80f), 14f);
             Label(new Rect(x + 2f, y + 1f, 272f, 24f), "아스트랄 가디언즈", _body, Gold);
             Label(new Rect(x, y + 27f, 278f, 39f), "별빛을 지켜라", _heading, Cream);
-            if (Button(new Rect(x, y + 94f, 270f, 50f), "게임 시작", Green))
+            if (WorldButton(new Rect(x, y + 94f, 270f, 50f), "게임 시작", true))
             {
                 _enteredCampaign = true;
                 UpdateBackdrop();
@@ -116,7 +116,7 @@ namespace AstralGuardians.Gameplay
                 Panel(banner, Ink, Gold);
                 Label(new Rect(banner.x, banner.y, banner.width, 23f), Campaign.Chapters[_chapter], _center, Gold);
                 Label(new Rect(banner.x, banner.y + 22f, banner.width, 36f),
-                    $"{_stageIndex + 1}. {Campaign.Stages[_stageIndex].Title}", _title, Cream);
+                    $"{_stageIndex + 1}. {Campaign.Stages[_stageIndex].Title}", _center, Cream);
             }
             else if (Time.unscaledTime < _waveBannerUntil)
             {
@@ -176,16 +176,18 @@ namespace AstralGuardians.Gameplay
             DrawStat(new Rect(105f, 14f, 91f, 31f), "Coin", _game.CurrentGold.ToString(), Gold);
             float center = hud.Width * .5f;
             Brand(new Rect(center - 154f, 6f, 308f, 38f));
-            Label(new Rect(center - 126f, 44f, 252f, 18f), Campaign.Stages[_stageIndex].Title, _center, Cream);
+            var mission = new Rect(center - 166f, 44f, 332f, 20f);
+            Panel(mission, Ink, Rim);
+            Label(mission, Campaign.Stages[_stageIndex].Objective, _center, Cream);
 
             int wave = _spawner.IsSpawning ? _game.CurrentWave : _spawner.CompletedWaves;
             var waveRect = new Rect(hud.Width - 224f, 13f, 112f, 33f);
             Panel(waveRect, Ink, Rim);
             Label(waveRect, $"웨이브 {wave}/{_game.TotalWaves}", _center, Cream);
-            if (Button(new Rect(hud.Width - 103f, 12f, 40f, 36f), _game.IsFastForward ? "2×" : "1×",
-                new Color(.12f, .43f, .58f), !_game.IsPaused))
+            if (WorldButton(new Rect(hud.Width - 103f, 12f, 40f, 36f), _game.IsFastForward ? "2×" : "1×",
+                enabled: !_game.IsPaused))
                 _game.ToggleFastForward();
-            if (Button(new Rect(hud.Width - 57f, 12f, 45f, 36f), "메뉴", Ink))
+            if (WorldButton(new Rect(hud.Width - 57f, 12f, 45f, 36f), "메뉴"))
                 OpenDialog(ScreenDialog.Pause);
 
             DrawDock(hud);
@@ -193,8 +195,8 @@ namespace AstralGuardians.Gameplay
             DrawBoss(hud);
             DrawWorkshop(hud);
 
-            if (Button(new Rect(hud.Width - 238f, hud.Height - 49f, 133f, 36f),
-                _spawner.IsSpawning ? "전투 중" : "웨이브 시작", Green, !_spawner.IsSpawning && !_game.IsPaused))
+            if (WorldButton(new Rect(hud.Width - 238f, hud.Height - 49f, 133f, 36f),
+                _spawner.IsSpawning ? "전투 중" : "웨이브 시작", true, !_spawner.IsSpawning && !_game.IsPaused))
                 _spawner.StartNextWave();
             if (Button(new Rect(hud.Width - 98f, hud.Height - 49f, 85f, 36f), "작전실", Ink))
                 OpenDialog(ScreenDialog.ExitBattle);
@@ -310,55 +312,20 @@ namespace AstralGuardians.Gameplay
             }
         }
 
-        private void DrawStageSelect(BattleLayout hud)
-        {
-            Shade(hud);
-            var frame = new Rect(hud.Width * .5f - 267f, (hud.Height - 410f) * .5f, 534f, 410f);
-            Panel(frame, Ink, Rim);
-            Brand(new Rect(frame.x + 60f, frame.y + 13f, frame.width - 120f, 36f));
-            if (Button(new Rect(frame.x + 12f, frame.y + 14f, 59f, 30f), "타이틀", Ink))
-                ReturnToTitle();
-            float x = frame.x + 17f;
-            float width = frame.width - 34f;
-            float tab = (width - 12f) / Campaign.Chapters.Length;
-            for (int chapter = 0; chapter < Campaign.Chapters.Length; chapter++)
-            {
-                if (Button(new Rect(x + (tab + 6f) * chapter, frame.y + 58f, tab, 34f),
-                    Campaign.Chapters[chapter], chapter == _chapter ? Green : Ink))
-                {
-                    _chapter = chapter;
-                    UpdateBackdrop();
-                }
-            }
-
-            int unlocked = Campaign.LastUnlocked;
-            for (int i = 0; i < Campaign.StagesPerChapter; i++)
-            {
-                int index = _chapter * Campaign.StagesPerChapter + i;
-                CampaignStage stage = Campaign.Stages[index];
-                int stars = Campaign.Stars(index);
-                string progress = index > unlocked ? "잠김" : stars > 0 ? $"별 {stars}/3" : "도전";
-                float y = frame.y + 105f + i * 96f;
-                if (Button(new Rect(x, y, width, 34f), $"{index + 1}. {stage.Title}   ·   {stage.Waves.Count} 웨이브   ·   {progress}",
-                    Green, index <= unlocked))
-                    OpenStage(index);
-                Label(new Rect(x + 5f, y + 38f, width - 10f, 54f), stage.Briefing, _body, Cream);
-            }
-        }
-
         private void DrawResult(BattleLayout hud)
         {
             Shade(hud);
             bool cleared = _game.IsStageClear;
             bool next = cleared && _stageIndex + 1 < Campaign.Stages.Length;
             var frame = new Rect(hud.Width * .5f - 220f, (hud.Height - 230f) * .5f, 440f, 230f);
-            Panel(frame, Ink, cleared ? Gold : Rim);
+            WorldFrame(frame);
+            if (cleared) DrawStars(new Rect(frame.xMax - 116f, frame.y + 11f, 98f, 28f), _starsEarned);
             Label(new Rect(frame.x + 15f, frame.y + 9f, 410f, 34f),
-                !cleared ? "방어선 붕괴" : next ? "스테이지 클리어" : "캠페인 완료", _heading, Gold);
+                !cleared ? "임무 실패" : next ? "미션 완료" : "캠페인 완료", _heading, Gold);
             string result = cleared ? $"별 {_starsEarned}/3   ·   코어 {_game.CurrentLives}/{Campaign.Stages[_stageIndex].Lives}"
                 : $"완료한 웨이브 {_spawner.CompletedWaves}/{_game.TotalWaves}";
             Label(new Rect(frame.x + 15f, frame.y + 50f, 410f, 26f), result, _body, Cream);
-            string story = cleared ? Campaign.Stages[_stageIndex].Debrief : "코어가 무너졌습니다. 굽은 길을 여러 방향에서 공격하도록 배치를 바꿔 보세요.";
+            string story = cleared ? Campaign.Stages[_stageIndex].Debrief : Campaign.Stages[_stageIndex].Objective;
             Label(new Rect(frame.x + 15f, frame.y + 84f, 410f, 80f), story, _body, Cream);
             if (Button(new Rect(frame.x + 14f, frame.yMax - 54f, 200f, 40f), "작전실", Ink))
                 OpenStage(-1);
@@ -389,13 +356,13 @@ namespace AstralGuardians.Gameplay
             Image(Inset(rect, 4f), "Glow", tint);
         }
 
-        private void Image(Rect rect, string name, Color tint)
+        private void Image(Rect rect, string name, Color tint, ScaleMode mode = ScaleMode.ScaleToFit)
         {
             var texture = _art.Texture(name);
             if (texture == null) return;
             Color previous = GUI.color;
             GUI.color = tint;
-            GUI.DrawTexture(rect, texture, ScaleMode.ScaleToFit, true);
+            GUI.DrawTexture(rect, texture, mode, true);
             GUI.color = previous;
         }
 
