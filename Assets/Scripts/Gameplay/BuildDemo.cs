@@ -312,12 +312,18 @@ namespace AstralGuardians.Gameplay
                 _starterPosition = FindOpenGround(-4.5f, _heroPosition);
             }
             BattleRoad.Create(_art, _path, RoadWidth, RoadColors[_chapter]);
+            if (_chapter == 0)
+            {
+                SpriteRenderer baseplate = _art.Place("FieldCoreBase", route[^1] + Vector3.down * .14f, 2.05f, -13);
+                baseplate.transform.localScale = new Vector3(2.05f, 1.65f, 1f);
+            }
+            _art.Shadow(route[^1] + Vector3.down * .33f, 1.6f);
             _art.Place("Glow", route[^1], 2.3f, -11).color = new Color(.25f, .85f, 1f, .72f);
             _coreVisual = _art.Place("Core", route[^1] + Vector3.up * .08f, 1.45f, 4);
             for (int i = 0; i < _motes.Length; i++)
                 _motes[i] = _art.Place(_chapter == 5 ? "Ring" : "Glow", Vector3.zero, .12f, 0);
 
-            string landmark = _chapter == 0 ? "ForestRune" : _chapter == 1 ? "StormRune" : "SanctumRune";
+            string landmark = _chapter == 0 ? "FieldRune" : _chapter == 1 ? "StormRune" : "SanctumRune";
             int step = _stageIndex % Campaign.StagesPerChapter;
             var scenery = new Vector3[] { new(-6.25f, 1.7f), new(-4.95f, -2.72f), new(3.8f, 2.45f),
                 new(2.7f, -2.86f) };

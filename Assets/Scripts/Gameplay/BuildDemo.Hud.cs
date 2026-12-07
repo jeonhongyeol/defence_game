@@ -175,13 +175,13 @@ namespace AstralGuardians.Gameplay
             float headingWidth = Mathf.Min(324f, hud.Width - 478f);
             Brand(new Rect(center - headingWidth * .5f, 6f, headingWidth, 38f));
             var mission = new Rect(center - headingWidth * .5f, 44f, headingWidth, 20f);
-            Panel(mission, Ink, Rim);
+            DrawHudTag(mission);
             Label(mission, Campaign.Stages[_stageIndex].Objective, _center, Cream);
 
             int wave = _spawner.IsSpawning ? _game.CurrentWave : _spawner.CompletedWaves;
             var waveRect = new Rect(hud.Width - 224f, 13f, 112f, 33f);
-            Image(waveRect, "CampaignPlaque", Color.white, ScaleMode.StretchToFill);
-            Label(Inset(waveRect, 4f), $"웨이브 {wave}/{_game.TotalWaves}", _center, Gold);
+            DrawHudTag(waveRect);
+            Label(Inset(waveRect, 4f), $"웨이브 {wave}/{_game.TotalWaves}", _center, Cream);
             if (WorldButton(new Rect(hud.Width - 103f, 12f, 40f, 36f), _game.IsFastForward ? "2×" : "1×",
                 enabled: !_game.IsPaused))
                 _game.ToggleFastForward();
@@ -230,10 +230,9 @@ namespace AstralGuardians.Gameplay
         private void DrawDock(BattleLayout hud)
         {
             Rect dock = hud.Dock;
-            WorldFrame(dock);
-            var title = new Rect(dock.x + 3f, dock.y - 3f, dock.width - 6f, 31f);
-            Image(title, "CampaignPlaque", Color.white, ScaleMode.StretchToFill);
-            Label(title, "타워", _center, Gold);
+            DrawDockParchment(dock);
+            var title = new Rect(dock.x + 3f, dock.y + 5f, dock.width - 6f, 24f);
+            Label(title, "타워", _center, new Color(.26f, .135f, .075f));
 
             for (int slot = 0; slot < _equippedTowers.Length; slot++)
             {
@@ -247,6 +246,22 @@ namespace AstralGuardians.Gameplay
                 Label(new Rect(card.x, card.yMax - 20f, card.width, 19f),
                     $"{TowerNames[i]} {TowerCosts[i]}", _center, Gold);
             }
+        }
+
+        private void DrawDockParchment(Rect dock)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            Texture2D parchment = _art.Texture("BattleParchment");
+            float x = dock.x - 14f;
+            float width = dock.width + 28f;
+            const float rollHeight = 27f;
+            const float rollUvHeight = .14f;
+            GUI.DrawTextureWithTexCoords(new Rect(x, dock.y, width, rollHeight),
+                parchment, new Rect(0f, 1f - rollUvHeight, 1f, rollUvHeight));
+            GUI.DrawTextureWithTexCoords(new Rect(x, dock.y + rollHeight, width, dock.height - 2f * rollHeight),
+                parchment, new Rect(0f, rollUvHeight, 1f, 1f - 2f * rollUvHeight));
+            GUI.DrawTextureWithTexCoords(new Rect(x, dock.yMax - rollHeight, width, rollHeight),
+                parchment, new Rect(0f, 0f, 1f, rollUvHeight));
         }
 
         private string BattleHeroArtwork() =>
@@ -515,16 +530,26 @@ namespace AstralGuardians.Gameplay
 
         private void DrawStat(Rect rect, string icon, string value, Color color)
         {
-            Image(rect, "CampaignPlaque", Color.white, ScaleMode.StretchToFill);
+            DrawHudTag(rect);
             Image(new Rect(rect.x + 2f, rect.y - 4f, 38f, 38f), icon, Color.white);
             Label(new Rect(rect.x + 34f, rect.y, rect.width - 37f, rect.height), value, _center, color);
         }
 
+        private static void DrawHudTag(Rect rect)
+        {
+            float radius = Mathf.Min(10f, rect.height * .5f);
+            Fill(rect, new Color(.025f, .09f, .10f, .82f), radius);
+        }
+
         private void Brand(Rect rect)
         {
-            Rect shadow = rect;
-            shadow.position += new Vector2(1.4f, 2.4f);
-            Label(shadow, "Astral Guardians", _title, new Color(.13f, .16f, .22f));
+            Rect shadow = Inset(rect, -3f);
+            if (!_armory.LowEffects)
+                Image(shadow, "Glow", new Color(.16f, .40f, .40f, .54f), ScaleMode.StretchToFill);
+            Color outline = new(.055f, .10f, .16f);
+            Label(new Rect(rect.x - 1.5f, rect.y, rect.width, rect.height), "Astral Guardians", _title, outline);
+            Label(new Rect(rect.x + 1.5f, rect.y, rect.width, rect.height), "Astral Guardians", _title, outline);
+            Label(new Rect(rect.x, rect.y + 2f, rect.width, rect.height), "Astral Guardians", _title, outline);
             Label(rect, "Astral Guardians", _title, Cream);
         }
 

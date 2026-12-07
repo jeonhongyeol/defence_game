@@ -113,7 +113,7 @@ namespace AstralGuardians.Gameplay
             var loadout = new Rect(frame.x, frame.y, 432f, 88f);
             Image(loadout, "CampaignParchment", Color.white, ScaleMode.StretchToFill);
             var loadoutTitle = new Rect(loadout.center.x - 73f, loadout.y - 12f, 146f, 27f);
-            Image(loadoutTitle, "CampaignPlaque", Color.white, ScaleMode.StretchToFill);
+            Image(loadoutTitle, "ShowcaseTitle", Color.white, ScaleMode.StretchToFill);
             Label(loadoutTitle, "전투 편성", _center, Cream);
 
             int slot = 0;

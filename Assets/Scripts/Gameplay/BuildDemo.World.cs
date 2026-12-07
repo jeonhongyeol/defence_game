@@ -118,13 +118,13 @@ namespace AstralGuardians.Gameplay
             float sway = Mathf.Sin(Time.unscaledTime * 2f) * 2f;
             Image(new Rect(focus - 111f * scale, baseline - 71f * scale, 222f * scale, 81f * scale), "DisplayPedestal", Color.white);
             Image(new Rect(focus - 97f * scale, baseline - 153f * scale + sway, 115f * scale, 115f * scale), CurrentHeroArt(), Color.white);
-            Image(new Rect(focus - 2f * scale, baseline - 140f * scale - sway, 100f * scale, 103f * scale), "Archer", Color.white);
+            Image(new Rect(focus - 2f * scale, baseline - 140f * scale - sway, 100f * scale, 103f * scale), "Silvia", Color.white);
         }
 
         private void DrawHomeNavigation(BattleLayout hud, int unlocked)
         {
             var region = new Rect(41f, hud.Height - 48f, 119f, 33f);
-            Image(region, "CampaignPlaque", Color.white, ScaleMode.StretchToFill);
+            DrawHudTag(region);
             Label(Inset(region, 4f), Campaign.Chapters[_chapter], _center, Cream);
             if (_chapter > 0 && WorldButton(new Rect(11f, region.y, 29f, region.height), "<"))
                 OpenRegion(_chapter - 1);
@@ -349,7 +349,7 @@ namespace AstralGuardians.Gameplay
             Fill(Inset(rect, edge), new Color(.13f, .085f, .067f, .29f), 3f);
         }
 
-        private void TitlePlaque(Rect rect, string caption, string art = "CampaignPlaque")
+        private void TitlePlaque(Rect rect, string caption, string art = "ShowcaseTitle")
         {
             Image(rect, art, Color.white, ScaleMode.StretchToFill);
             Rect face = Inset(rect, 8f);
