@@ -38,19 +38,27 @@ namespace AstralGuardians.Gameplay
             "새벽의 전초선", "안개 낀 늪지", "황금 오아시스", "빙하의 언덕", "잿불 분화구",
             "심해 산호초", "자수정 동굴", "하늘 정원", "별빛 성소", "황혼의 성채"
         };
-        private static readonly string[] Backdrops =
+        private static readonly string[] BattleRegions =
         {
             "Forest", "Swamp", "Oasis", "Tundra", "Crater", "Reef", "Cavern", "SkyGarden", "SanctumScene", "Citadel"
         };
+
+        private static readonly string[] WorldMaps =
+        {
+            "WorldIslands", "WorldMaps/Swamp", "DesertIslands", "WorldMaps/Glacier", "WorldMaps/Volcanic",
+            "WorldMaps/Reef", "WorldMaps/Cavern", "WorldMaps/SkyGarden", "WorldMaps/Sanctuary", "WorldMaps/Citadel"
+        };
+
         private static readonly string[] Locations =
         {
             "전령의 길", "외곽 방벽", "빛의 샘", "룬 교차로", "수호자의 다리",
             "침식 관문", "잃어버린 제단", "정찰 기지", "코어의 문", "마지막 파수꾼"
         };
 
+        public static string WorldMap(int chapter) => WorldMaps[chapter];
+
         public static string Backdrop(int stage) =>
-            stage >= 3 && stage < 6 ? "StormScene" :
-            stage >= 6 && stage < 9 ? "SanctumScene" : Backdrops[stage / StagesPerChapter];
+            stage % StagesPerChapter == 0 ? BattleRegions[stage / StagesPerChapter] : $"StageScenes/Stage{stage + 1:000}";
 
         private static readonly CampaignStage[] Prologue =
         {

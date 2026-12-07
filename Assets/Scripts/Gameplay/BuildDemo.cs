@@ -7,6 +7,13 @@ namespace AstralGuardians.Gameplay
 {
     public sealed partial class BuildDemo : MonoBehaviour
     {
+        private static readonly Color[] RoadColors =
+        {
+            Color.white, new(.77f, .87f, .72f), new(1f, .91f, .71f), new(.76f, .91f, 1f),
+            new(.78f, .63f, .59f), new(.72f, .87f, .91f), new(.82f, .74f, .94f),
+            new(1f, .95f, .87f), new(.86f, .92f, 1f), new(.83f, .79f, .75f)
+        };
+
         private static readonly Vector3[] OpeningRoute =
         {
             new(-8.65f, -.66f), new(-6.45f, -.72f), new(-5.15f, .26f), new(-3.85f, 1.78f),
@@ -278,13 +285,8 @@ namespace AstralGuardians.Gameplay
 
         private void UpdateBackdrop()
         {
-            string backdrop = _stageIndex >= 0 ? Campaign.Backdrop(_selectedStage) :
-                !_enteredCampaign ? "TitleScene" : _chapter switch
-                {
-                    0 => "WorldIslands",
-                    2 => "DesertIslands",
-                    _ => Campaign.Backdrop(_chapter * Campaign.StagesPerChapter)
-                };
+            string backdrop = _stageIndex >= 0 ? Campaign.Backdrop(_stageIndex) :
+                !_enteredCampaign ? "TitleScene" : Campaign.WorldMap(_chapter);
             if (_background == null) _background = _art.Place(backdrop, Vector3.zero, 1f, -40);
             else _background.sprite = _art.Sprite(backdrop);
         }
@@ -310,7 +312,7 @@ namespace AstralGuardians.Gameplay
                 _heroPosition = FindOpenGround(-.9f, Vector3.positiveInfinity);
                 _starterPosition = FindOpenGround(-4.5f, _heroPosition);
             }
-            BattleRoad.Create(_art, _path, RoadWidth);
+            BattleRoad.Create(_art, _path, RoadWidth, RoadColors[_chapter]);
             _art.Place("Glow", route[^1], 2.3f, -11).color = new Color(.25f, .85f, 1f, .72f);
             _coreVisual = _art.Place("Core", route[^1] + Vector3.up * .08f, 1.45f, 4);
             for (int i = 0; i < _motes.Length; i++)
@@ -454,13 +456,6 @@ namespace AstralGuardians.Gameplay
             _background.transform.localScale = Vector3.one * (fit * zoom);
             _background.transform.localPosition = title
                 ? new Vector3(Mathf.Sin(age * .23f) * .065f, 0f, 0f) : Vector3.zero;
-            _background.color = _stageIndex < 0 ? Color.white : StageTint(_stageIndex);
-        }
-
-        private static Color StageTint(int index)
-        {
-            float light = .80f + (index % Campaign.StagesPerChapter) * .02f;
-            return Color.Lerp(new Color(.71f, .83f, 1f), new Color(1f, .89f, .73f), light);
         }
 
         private void ReadPlacementPointer()

@@ -3,6 +3,7 @@ Shader "Astral Guardians/Cobblestone"
     Properties
     {
         _MainTex ("Stone surface", 2D) = "white" {}
+        _Color ("Terrain tint", Color) = (1, 1, 1, 1)
     }
 
     SubShader
@@ -20,6 +21,7 @@ Shader "Astral Guardians/Cobblestone"
             #include "UnityCG.cginc"
 
             sampler2D _MainTex;
+            fixed4 _Color;
 
             struct Varyings
             {
@@ -37,7 +39,7 @@ Shader "Astral Guardians/Cobblestone"
 
             fixed4 frag(Varyings input) : SV_Target
             {
-                return tex2D(_MainTex, input.uv);
+                return tex2D(_MainTex, input.uv) * _Color;
             }
             ENDCG
         }

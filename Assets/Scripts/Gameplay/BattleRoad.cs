@@ -7,20 +7,19 @@ namespace AstralGuardians.Gameplay
         private Mesh _mesh;
         private Material _material;
 
-        internal static void Create(BattleArt art, PathManager path, float width)
+        internal static void Create(BattleArt art, PathManager path, float width, Color tint)
         {
             var road = new GameObject("Continuous cobblestone road");
             road.transform.SetParent(art.transform, false);
-            road.AddComponent<BattleRoad>().Build(path, width, art.Texture("CobbleSurface"));
+            road.AddComponent<BattleRoad>().Build(path, width, art.Texture("CobbleSurface"), tint);
         }
 
-        private void Build(PathManager path, float width, Texture2D texture)
+        private void Build(PathManager path, float width, Texture2D texture, Color tint)
         {
             float length = path.TotalPathLength;
             int slices = Mathf.Max(2, Mathf.CeilToInt(length / .14f));
             var vertices = new Vector3[(slices + 1) * 2];
             var uv = new Vector2[vertices.Length];
-            var colors = new Color32[vertices.Length];
             var indices = new int[slices * 6];
             for (int i = 0; i <= slices; i++)
             {
@@ -35,7 +34,6 @@ namespace AstralGuardians.Gameplay
                 vertices[left + 1] = center - normal * halfWidth;
                 uv[left] = new Vector2(distance / 2.55f, 1f);
                 uv[left + 1] = new Vector2(distance / 2.55f, 0f);
-                colors[left] = colors[left + 1] = new Color32(255, 255, 255, 255);
                 if (i == slices) continue;
                 int t = i * 6;
                 indices[t] = left;
@@ -49,12 +47,15 @@ namespace AstralGuardians.Gameplay
             _mesh = new Mesh { name = "Continuous spline road" };
             _mesh.vertices = vertices;
             _mesh.uv = uv;
-            _mesh.colors32 = colors;
             _mesh.triangles = indices;
             _mesh.RecalculateBounds();
             gameObject.AddComponent<MeshFilter>().sharedMesh = _mesh;
             MeshRenderer renderer = gameObject.AddComponent<MeshRenderer>();
-            _material = new Material(Resources.Load<Shader>("Shaders/Cobblestone")) { mainTexture = texture };
+            _material = new Material(Resources.Load<Shader>("Shaders/Cobblestone"))
+            {
+                mainTexture = texture,
+                color = tint
+            };
             renderer.sharedMaterial = _material;
             renderer.sortingOrder = -15;
         }

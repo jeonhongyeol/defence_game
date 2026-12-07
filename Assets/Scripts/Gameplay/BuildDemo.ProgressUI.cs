@@ -155,12 +155,15 @@ namespace AstralGuardians.Gameplay
         {
             string[] names = { "궁수 사거리", "포격 범위", "빙결 지속 시간", "웨이브 완료 보너스" };
             string[] art = { "Archer", "ShellShot", "FrostShot", "CoinPouch" };
-            Vector2 previous = default;
-            for (int i = 0; i < names.Length; i++)
+            var nodes = new Vector2[names.Length];
+            for (int i = 0; i < nodes.Length; i++)
             {
-                Vector2 center = new(body.x + 81f + i * 159f, body.y + (i % 2 == 0 ? 99f : 147f));
-                if (i > 0) DrawMapLink(previous, center, _armory.ResearchUnlocked(i));
-                previous = center;
+                nodes[i] = new Vector2(body.x + 81f + i * 159f, body.y + (i % 2 == 0 ? 99f : 147f));
+                if (i > 0) DrawTrailSegment(nodes[i - 1], nodes[i - 1], nodes[i], nodes[i], _armory.ResearchUnlocked(i));
+            }
+            for (int i = 0; i < nodes.Length; i++)
+            {
+                Vector2 center = nodes[i];
                 Rect card = new(center.x - 42f, center.y - 42f, 84f, 84f);
                 Circle(card, i == _tech ? Gold : Rim);
                 Image(Inset(card, 10f), art[i], _armory.ResearchUnlocked(i) ? Color.white : new Color(.44f, .46f, .52f));

@@ -19,26 +19,60 @@ namespace AstralGuardians.Gameplay
             new(.445f, .405f), new(.565f, .44f), new(.685f, .414f), new(.757f, .322f), new(.846f, .244f)
         };
 
+        // Positions follow the trails painted into each chapter map.
+        private static readonly Vector2[][] WorldMapMedals =
+        {
+            ForestMedals,
+            new Vector2[] { new(.08f, .47f), new(.17f, .42f), new(.26f, .46f), new(.35f, .54f), new(.44f, .50f),
+                new(.53f, .47f), new(.62f, .47f), new(.71f, .53f), new(.80f, .56f), new(.91f, .45f) },
+            DesertMedals,
+            new Vector2[] { new(.08f, .63f), new(.17f, .52f), new(.24f, .44f), new(.34f, .56f), new(.44f, .60f),
+                new(.54f, .54f), new(.64f, .50f), new(.74f, .55f), new(.84f, .51f), new(.91f, .44f) },
+            new Vector2[] { new(.08f, .50f), new(.17f, .48f), new(.26f, .56f), new(.36f, .61f), new(.46f, .56f),
+                new(.55f, .49f), new(.64f, .53f), new(.74f, .56f), new(.85f, .52f), new(.92f, .44f) },
+            new Vector2[] { new(.08f, .49f), new(.17f, .44f), new(.26f, .52f), new(.36f, .57f), new(.46f, .53f),
+                new(.55f, .48f), new(.64f, .49f), new(.75f, .56f), new(.84f, .52f), new(.92f, .44f) },
+            new Vector2[] { new(.09f, .62f), new(.18f, .58f), new(.27f, .52f), new(.36f, .50f), new(.46f, .52f),
+                new(.55f, .47f), new(.65f, .43f), new(.74f, .47f), new(.84f, .43f), new(.91f, .36f) },
+            new Vector2[] { new(.09f, .61f), new(.18f, .56f), new(.28f, .60f), new(.36f, .53f), new(.46f, .46f),
+                new(.55f, .43f), new(.64f, .46f), new(.74f, .52f), new(.83f, .47f), new(.91f, .39f) },
+            new Vector2[] { new(.09f, .57f), new(.18f, .52f), new(.28f, .47f), new(.37f, .49f), new(.46f, .44f),
+                new(.55f, .41f), new(.64f, .44f), new(.73f, .48f), new(.82f, .44f), new(.91f, .38f) },
+            new Vector2[] { new(.09f, .63f), new(.18f, .56f), new(.28f, .53f), new(.37f, .58f), new(.46f, .52f),
+                new(.55f, .45f), new(.64f, .47f), new(.73f, .51f), new(.83f, .46f), new(.91f, .37f) }
+        };
+
         private void DrawStageSelect(BattleLayout hud)
         {
             bool showPanel = _worldPanel != WorldPanel.None;
             bool enabled = GUI.enabled;
             GUI.enabled = enabled && !showPanel;
             float center = hud.Width * .5f;
-            DrawHomeHeader(hud, center);
             int unlocked = Campaign.LastUnlocked;
             int start = _chapter * Campaign.StagesPerChapter;
-            Vector2[] pathAnchors = _chapter == 0 ? ForestMedals : _chapter == 2 ? DesertMedals : null;
-            Vector2[] nodes = new Vector2[Campaign.StagesPerChapter];
+            bool illustratedTrail = _chapter == 0 || _chapter == 2;
+            Vector2[] anchors = WorldMapMedals[_chapter];
+            var nodes = new Vector2[anchors.Length];
+            float left = float.PositiveInfinity;
+            float right = float.NegativeInfinity;
             for (int i = 0; i < nodes.Length; i++)
             {
-                float fraction = i / (float)(nodes.Length - 1);
-                nodes[i] = pathAnchors != null ? ProjectMapPoint(pathAnchors[i], hud) :
-                    new Vector2(Mathf.Lerp(111f, hud.Width - 113f, fraction),
-                    hud.Height * (.70f - .36f * fraction) + Mathf.Sin(fraction * 7.7f + _chapter * .27f) * 36f);
-                if (i > 0 && pathAnchors == null) DrawMapLink(nodes[i - 1], nodes[i], start + i <= unlocked);
+                nodes[i] = ProjectMapPoint(anchors[i], hud);
+                left = Mathf.Min(left, nodes[i].x);
+                right = Mathf.Max(right, nodes[i].x);
             }
 
+            const float markerMargin = 32f;
+            for (int i = 0; i < nodes.Length; i++)
+            {
+                if (left < markerMargin || right > hud.Width - markerMargin)
+                    nodes[i].x = Mathf.Lerp(Mathf.Max(left, markerMargin), Mathf.Min(right, hud.Width - markerMargin),
+                        Mathf.InverseLerp(left, right, nodes[i].x));
+                nodes[i].y = Mathf.Clamp(nodes[i].y, 149f, hud.Height - 76f);
+            }
+            if (!illustratedTrail) DrawMapRoute(nodes, start, unlocked);
+
+            DrawHomeHeader(hud, center);
             DrawHomeParty(hud);
             DrawHomeNavigation(hud, unlocked);
 
@@ -92,10 +126,11 @@ namespace AstralGuardians.Gameplay
         {
             float focus = hud.Width * .5f;
             float baseline = hud.Height - 76f;
+            float scale = _chapter == 0 || _chapter == 2 ? 1f : .70f;
             float sway = Mathf.Sin(Time.unscaledTime * 2f) * 2f;
-            Image(new Rect(focus - 111f, baseline - 71f, 222f, 81f), "DisplayPedestal", Color.white);
-            Image(new Rect(focus - 97f, baseline - 153f + sway, 115f, 115f), CurrentHeroArt(), Color.white);
-            Image(new Rect(focus - 2f, baseline - 140f - sway, 100f, 103f), "Archer", Color.white);
+            Image(new Rect(focus - 111f * scale, baseline - 71f * scale, 222f * scale, 81f * scale), "DisplayPedestal", Color.white);
+            Image(new Rect(focus - 97f * scale, baseline - 153f * scale + sway, 115f * scale, 115f * scale), CurrentHeroArt(), Color.white);
+            Image(new Rect(focus - 2f * scale, baseline - 140f * scale - sway, 100f * scale, 103f * scale), "Archer", Color.white);
         }
 
         private void DrawHomeNavigation(BattleLayout hud, int unlocked)
@@ -154,14 +189,25 @@ namespace AstralGuardians.Gameplay
             UpdateBackdrop();
         }
 
-        private static void DrawMapLink(Vector2 from, Vector2 to, bool unlocked)
+        private static void DrawMapRoute(Vector2[] nodes, int start, int unlocked)
         {
-            Matrix4x4 saved = GUI.matrix;
-            Vector2 delta = to - from;
-            GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, from);
-            Fill(new Rect(from.x, from.y - 5f, delta.magnitude + 2f, 10f), new Color(.22f, .17f, .11f, .85f), 4f);
-            Fill(new Rect(from.x, from.y - 2.5f, delta.magnitude, 5f), unlocked ? Gold : new Color(.64f, .59f, .49f), 2f);
-            GUI.matrix = saved;
+            for (int i = 0; i < nodes.Length - 1; i++)
+                DrawTrailSegment(nodes[Mathf.Max(0, i - 1)], nodes[i], nodes[i + 1],
+                    nodes[Mathf.Min(nodes.Length - 1, i + 2)], start + i + 1 <= unlocked);
+        }
+
+        private static void DrawTrailSegment(Vector2 before, Vector2 from, Vector2 to, Vector2 after, bool unlocked)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+
+            Color tint = unlocked ? Gold : new Color(.74f, .85f, .87f, .88f);
+            int steps = Mathf.CeilToInt(Vector2.Distance(from, to) / 12f);
+            for (int i = 1; i < steps; i++)
+            {
+                Vector3 point = PathManager.EvaluateCatmullRom(before, from, to, after, i / (float)steps);
+                Fill(new Rect(point.x - 3.6f, point.y - 3.6f, 7.2f, 7.2f), Ink, 3.6f);
+                Fill(new Rect(point.x - 2.1f, point.y - 2.1f, 4.2f, 4.2f), tint, 2.1f);
+            }
         }
 
         private void DrawWorldPanel(BattleLayout hud, int unlocked)
@@ -204,7 +250,7 @@ namespace AstralGuardians.Gameplay
             Label(heading, $"스테이지 {_selectedStage + 1}", _heading, Gold);
             Rect map = new(frame.x + 28f, frame.y + 53f, 376f, 140f);
             Panel(map, Ink, Gold);
-            Image(Inset(map, 5f), Campaign.Backdrop(_selectedStage), StageTint(_selectedStage), ScaleMode.ScaleAndCrop);
+            Image(Inset(map, 5f), Campaign.Backdrop(_selectedStage), Color.white, ScaleMode.ScaleAndCrop);
             GUI.DrawTexture(Inset(map, 7f), RoutePreview(_selectedStage), ScaleMode.StretchToFill, true);
             DrawStars(new Rect(map.x + 9f, map.y + 5f, 82f, 26f), Campaign.Stars(_selectedStage));
             Label(new Rect(frame.x + 30f, frame.y + 194f, 368f, 25f), stage.Title, _center, Cream);
