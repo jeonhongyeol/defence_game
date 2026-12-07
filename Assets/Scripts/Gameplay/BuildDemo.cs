@@ -7,11 +7,11 @@ namespace AstralGuardians.Gameplay
 {
     public sealed partial class BuildDemo : MonoBehaviour
     {
-        private static readonly Color[] RoadColors =
+        private static readonly Color[] TerrainMoteColors =
         {
-            Color.white, new(.77f, .87f, .72f), new(1f, .91f, .71f), new(.76f, .91f, 1f),
-            new(.78f, .63f, .59f), new(.72f, .87f, .91f), new(.82f, .74f, .94f),
-            new(1f, .95f, .87f), new(.86f, .92f, 1f), new(.83f, .79f, .75f)
+            new(.98f, .85f, .35f), new(.36f, .90f, .75f), new(1f, .81f, .49f),
+            new(.66f, .89f, 1f), new(1f, .53f, .26f), new(.65f, .91f, 1f),
+            new(.78f, .54f, 1f), new(.86f, 1f, .64f), new(.62f, .84f, 1f), new(.84f, .62f, 1f)
         };
 
         private static readonly Vector3[] OpeningRoute =
@@ -95,6 +95,7 @@ namespace AstralGuardians.Gameplay
         private BattleArt _art;
         private SpriteRenderer _background;
         private SpriteRenderer _coreVisual;
+        private Bounds _coreFootprint;
         private readonly SpriteRenderer[] _motes = new SpriteRenderer[14];
         private GameManager _game;
         private WaveSpawner _spawner;
@@ -311,19 +312,20 @@ namespace AstralGuardians.Gameplay
                 _heroPosition = FindOpenGround(-.9f, Vector3.positiveInfinity);
                 _starterPosition = FindOpenGround(-4.5f, _heroPosition);
             }
-            BattleRoad.Create(_art, _path, RoadWidth, RoadColors[_chapter]);
-            if (_chapter == 0)
-            {
-                SpriteRenderer baseplate = _art.Place("FieldCoreBase", route[^1] + Vector3.down * .14f, 2.05f, -13);
-                baseplate.transform.localScale = new Vector3(2.05f, 1.65f, 1f);
-            }
-            _art.Shadow(route[^1] + Vector3.down * .33f, 1.6f);
-            _art.Place("Glow", route[^1], 2.3f, -11).color = new Color(.25f, .85f, 1f, .72f);
-            _coreVisual = _art.Place("Core", route[^1] + Vector3.up * .08f, 1.45f, 4);
+            string terrain = $"Terrain/{Campaign.BattleRegion(_chapter)}";
+            BattleRoad.Create(_art, _path, RoadWidth, _chapter == 0 ? "CobbleSurface" : terrain + "Road");
+            Vector3 core = route[^1];
+            SpriteRenderer baseplate = _art.Place(_chapter == 0 ? "FieldCoreBase" : terrain + "Base",
+                core + Vector3.down * .14f, 2.05f, -13);
+            baseplate.transform.localScale = new Vector3(2.05f, 1.65f, 1f);
+            _coreFootprint = baseplate.bounds;
+            _art.Shadow(core + Vector3.down * .33f, 1.6f);
+            _art.Place("Glow", core, 2.3f, -11).color = new Color(.25f, .85f, 1f, .72f);
+            _coreVisual = _art.Place("Core", core + Vector3.up * .08f, 1.45f, 4);
             for (int i = 0; i < _motes.Length; i++)
                 _motes[i] = _art.Place(_chapter == 5 ? "Ring" : "Glow", Vector3.zero, .12f, 0);
 
-            string landmark = _chapter == 0 ? "FieldRune" : _chapter == 1 ? "StormRune" : "SanctumRune";
+            string landmark = _chapter == 0 ? "FieldRune" : terrain + "Rune";
             int step = _stageIndex % Campaign.StagesPerChapter;
             var scenery = new Vector3[] { new(-6.25f, 1.7f), new(-4.95f, -2.72f), new(3.8f, 2.45f),
                 new(2.7f, -2.86f) };
@@ -332,7 +334,7 @@ namespace AstralGuardians.Gameplay
                 float shift = Mathf.Sin((_stageIndex + 1) * (i + 1) * 1.71f);
                 Vector3 position = scenery[i] + new Vector3(shift * .55f, shift * .23f);
                 if (_path.OverlapsPath(position, .9f) || (position - _heroPosition).sqrMagnitude < 1.5f ||
-                    (position - _starterPosition).sqrMagnitude < 1.2f ||
+                    (position - _starterPosition).sqrMagnitude < 1.2f || (position - core).sqrMagnitude < 1.7f ||
                     (_stageIndex == 0 && (position - OpeningSecondTower).sqrMagnitude < 1.2f)) continue;
                 _landmarks.Add(position);
                 _art.Shadow(position + Vector3.down * .26f, .87f);
@@ -439,8 +441,7 @@ namespace AstralGuardians.Gameplay
             if (_coreVisual == null) return;
             float t = Time.time;
             _coreVisual.transform.localScale = Vector3.one * (1.45f + .025f * Mathf.Sin(t * 2.2f));
-            Color light = _chapter == 0 ? new Color(.98f, .85f, .35f) :
-                _chapter == 1 ? new Color(.34f, .81f, 1f) : new Color(.75f, .46f, 1f);
+            Color light = TerrainMoteColors[_chapter];
             float opacity = _chapter == 5 ? .55f : .8f;
             for (int i = 0; i < _motes.Length; i++)
             {
@@ -643,6 +644,10 @@ namespace AstralGuardians.Gameplay
         {
             if (position.x < -6.95f || position.x > 4.8f || Mathf.Abs(position.y) > 2.96f) return false;
             if (_path.OverlapsPath(position, RoadWidth * .5f + .34f) || (position - _heroPosition).sqrMagnitude < .85f * .85f) return false;
+            Vector3 coreOffset = position - _coreFootprint.center;
+            Vector3 coreRadius = _coreFootprint.extents;
+            var coreClearance = new Vector2(coreOffset.x / (coreRadius.x + .2f), coreOffset.y / (coreRadius.y + .2f));
+            if (coreClearance.sqrMagnitude < 1f) return false;
             foreach (Vector3 landmark in _landmarks)
                 if ((position - landmark).sqrMagnitude < .78f * .78f) return false;
             return true;

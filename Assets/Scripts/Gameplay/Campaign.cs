@@ -56,9 +56,10 @@ namespace AstralGuardians.Gameplay
         };
 
         public static string WorldMap(int chapter) => WorldMaps[chapter];
+        internal static string BattleRegion(int chapter) => BattleRegions[chapter];
 
         public static string Backdrop(int stage) =>
-            stage % StagesPerChapter == 0 ? BattleRegions[stage / StagesPerChapter] : $"StageScenes/Stage{stage + 1:000}";
+            stage % StagesPerChapter == 0 ? BattleRegion(stage / StagesPerChapter) : $"StageScenes/Stage{stage + 1:000}";
 
         private static readonly CampaignStage[] Prologue =
         {
