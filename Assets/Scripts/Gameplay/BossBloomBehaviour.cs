@@ -17,7 +17,6 @@ namespace AstralGuardians.Gameplay
         private BloomEntity _bloom;
         private float _skillTimer;
         private int _lastSkullThreshold = 4;
-        private Vector3 _originalScale;
 
         internal bool BreachFailsStage { get; private set; }
 
@@ -46,13 +45,11 @@ namespace AstralGuardians.Gameplay
         {
             bossType = type;
             BreachFailsStage = breachFailsStage;
-            _originalScale = transform.localScale;
             maxBossHp = hp;
             _bloom.currentHp = hp;
             _lastSkullThreshold = 4;
             _skillTimer = type == BossType.Ignis ? 3.4f : skillInterval;
 
-            transform.localScale = _originalScale * (type == BossType.Scout ? 1.55f : 1.85f);
             _bloom.moveSpeed = type == BossType.Vortex ? 1.35f : type == BossType.Ignis ? 1.05f : .9f;
             _bloom.RefreshArtwork(true);
             BattleArt.Active?.Profile?.DiscoverEnemy(type == BossType.Scout ? "ScoutAirship" : Artwork(type));
@@ -61,8 +58,6 @@ namespace AstralGuardians.Gameplay
 
         private void OnDisable()
         {
-            if (_originalScale != Vector3.zero) transform.localScale = _originalScale;
-            _originalScale = Vector3.zero;
             bossType = BossType.None;
             BreachFailsStage = false;
         }

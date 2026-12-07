@@ -134,8 +134,8 @@ namespace AstralGuardians.Gameplay
         private bool HomeTab(Rect rect, string caption, string art, bool gold)
         {
             Image(rect, gold ? "GoldButton" : "BlueButton", Color.white, ScaleMode.StretchToFill);
-            Image(new Rect(rect.center.x - 20f, rect.y - 9f, 40f, 40f), art, Color.white);
-            Label(new Rect(rect.x, rect.y + 29f, rect.width, 18f), caption, _center, gold ? Ink : Cream);
+            Image(new Rect(rect.center.x - 12.5f, rect.y - 9f, 25f, 25f), art, Color.white);
+            Label(rect, caption, _center, gold ? Ink : Cream);
             return Hit(rect, true);
         }
 

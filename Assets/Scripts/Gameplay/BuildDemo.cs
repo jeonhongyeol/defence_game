@@ -98,6 +98,8 @@ namespace AstralGuardians.Gameplay
         private TowerController _selectedTower;
         private SpriteRenderer _placementPreview;
         private SpriteRenderer _rangePreview;
+        private const float PlacementCellSize = .84f;
+        private readonly System.Collections.Generic.HashSet<Vector3> _placementCells = new();
         private int _stageIndex;
         private int _chapter;
         private int _selectedStage;
@@ -329,6 +331,13 @@ namespace AstralGuardians.Gameplay
                 _art.Shadow(position + Vector3.down * .26f, .87f);
                 _art.Place(landmark, position, .88f + .04f * step, 3).flipX = i % 2 != 0;
             }
+
+            for (int row = -3; row <= 3; row++)
+                for (int column = -8; column <= 5; column++)
+                {
+                    Vector3 position = new(column * PlacementCellSize, row * PlacementCellSize);
+                    if (CanPlaceOnGround(position)) _placementCells.Add(position);
+                }
         }
 
         private Vector3 FindOpenGround(float x, Vector3 occupied)
@@ -505,7 +514,7 @@ namespace AstralGuardians.Gameplay
             }
             else
             {
-                if (layout.BlocksField(hud) || WorkshopRect(layout).Contains(hud)) return;
+                if (BlocksPlacement(layout, hud)) return;
                 _startedOnDock = false;
             }
 
@@ -524,7 +533,7 @@ namespace AstralGuardians.Gameplay
             _pointerId = int.MinValue;
             if (_startedOnDock && move < 10f && DockTowerAt(layout, hud) == tower) return;
 
-            if (layout.BlocksField(hud) || WorkshopRect(layout).Contains(hud))
+            if (BlocksPlacement(layout, hud))
             {
                 CancelPlacement();
                 return;
@@ -533,13 +542,14 @@ namespace AstralGuardians.Gameplay
             Vector3 world = WorldPoint(screen);
             if (tower >= 0)
             {
-                bool valid = CanPlace(world);
+                world = SnapToPlacementCell(world);
+                bool valid = CanUsePlacementCell(layout, world);
                 if (valid && _game.TrySpendGold(TowerCosts[tower]))
                 {
                     PlaceTower(world, tower);
                     _art.Impact(world, new Color(.38f, .96f, .67f), .52f);
                 }
-                else ShowNotice(valid ? "골드가 부족합니다." : "길이나 다른 타워와 겹치지 않는 곳에 놓으세요.");
+                else ShowNotice(valid ? "골드가 부족합니다." : "초록색으로 표시된 칸에 타워를 놓으세요.");
             }
             else if (move < 12f)
             {
@@ -563,13 +573,14 @@ namespace AstralGuardians.Gameplay
             var layout = new BattleLayout(Screen.safeArea);
             Vector2 hud = layout.ToHud(_pointerPosition);
             bool show = _dragTower >= 0 && _pointerId != int.MinValue &&
-                !layout.BlocksField(hud) && !WorkshopRect(layout).Contains(hud);
+                !BlocksPlacement(layout, hud);
             _placementPreview.enabled = show;
             _rangePreview.enabled = show || _selectedTower != null;
             if (show)
             {
-                Vector3 position = WorldPoint(_pointerPosition);
-                bool valid = CanPlace(position) && _game.CurrentGold >= TowerCosts[_dragTower];
+                Vector3 position = SnapToPlacementCell(WorldPoint(_pointerPosition));
+                bool valid = CanUsePlacementCell(layout, position) &&
+                    _game.CurrentGold >= TowerCosts[_dragTower];
                 _placementPreview.sprite = _art.Sprite(ArmoryTowerArt(_dragTower));
                 _placementPreview.transform.position = position;
                 _placementPreview.color = valid ? new Color(.64f, 1f, .8f, .86f) : new Color(1f, .42f, .33f, .78f);
@@ -593,14 +604,42 @@ namespace AstralGuardians.Gameplay
             return point;
         }
 
-        private bool CanPlace(Vector3 position)
+        private static Vector3 SnapToPlacementCell(Vector3 position) => new(
+            Mathf.Round(position.x / PlacementCellSize) * PlacementCellSize,
+            Mathf.Round(position.y / PlacementCellSize) * PlacementCellSize);
+
+        private bool BlocksPlacement(BattleLayout layout, Vector2 hud) =>
+            layout.BlocksField(hud) || WorkshopRect(layout).Contains(hud);
+
+        private bool CanUsePlacementCell(BattleLayout layout, Vector3 position)
+        {
+            if (!_placementCells.Contains(position) || !IsPlacementCellVisible(layout, position)) return false;
+            foreach (var tower in TowerController.ActiveTowers)
+                if ((position - tower.transform.position).sqrMagnitude < .77f * .77f) return false;
+            return true;
+        }
+
+        private Rect PlacementCellRect(BattleLayout layout, Vector3 position)
+        {
+            Vector2 center = layout.ToHud(_camera.WorldToScreenPoint(position));
+            float size = .65f * _camera.pixelHeight / (2f * _camera.orthographicSize * layout.Scale);
+            return new Rect(center.x - size * .5f, center.y - size * .5f, size, size);
+        }
+
+        private bool IsPlacementCellVisible(BattleLayout layout, Vector3 position)
+        {
+            Rect cell = PlacementCellRect(layout, position);
+            return !BlocksPlacement(layout, cell.min) && !BlocksPlacement(layout, cell.max) &&
+                !BlocksPlacement(layout, new Vector2(cell.xMin, cell.yMax)) &&
+                !BlocksPlacement(layout, new Vector2(cell.xMax, cell.yMin));
+        }
+
+        private bool CanPlaceOnGround(Vector3 position)
         {
             if (position.x < -6.95f || position.x > 4.8f || Mathf.Abs(position.y) > 2.96f) return false;
             if (_path.OverlapsPath(position, RoadWidth * .5f + .34f) || (position - _heroPosition).sqrMagnitude < .85f * .85f) return false;
             foreach (Vector3 landmark in _landmarks)
                 if ((position - landmark).sqrMagnitude < .78f * .78f) return false;
-            foreach (var tower in TowerController.ActiveTowers)
-                if ((position - tower.transform.position).sqrMagnitude < .77f * .77f) return false;
             return true;
         }
 

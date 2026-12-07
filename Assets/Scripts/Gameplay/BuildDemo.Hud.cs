@@ -180,6 +180,7 @@ namespace AstralGuardians.Gameplay
 
         private void DrawBattle(BattleLayout hud)
         {
+            DrawPlacementGuide(hud);
             DrawStat(new Rect(12f, 14f, 86f, 31f), "Heart", _game.CurrentLives.ToString(), Cream);
             DrawStat(new Rect(105f, 14f, 91f, 31f), "Coin", _game.CurrentGold.ToString(), Gold);
             float center = hud.Width * .5f;
@@ -216,7 +217,25 @@ namespace AstralGuardians.Gameplay
             {
                 var notice = new Rect(center - 137f, hud.Height - 45f, 274f, 32f);
                 Panel(notice, Ink, Rim);
-                Label(notice, Time.unscaledTime < _noticeUntil ? _notice : "길 옆 잔디에 타워를 놓으세요.", _center, Cream);
+                Label(notice, Time.unscaledTime < _noticeUntil ? _notice : "초록색 칸에 타워를 놓으세요.", _center, Cream);
+            }
+        }
+
+        private void DrawPlacementGuide(BattleLayout hud)
+        {
+            if (Event.current.type != EventType.Repaint || _dragTower < 0 ||
+                _game.IsPaused || _dialog != ScreenDialog.None ||
+                _spawner.WarningBoss != BossType.None || _game.CurrentGold < TowerCosts[_dragTower]) return;
+
+            Vector3 highlighted = _placementPreview.transform.position;
+            foreach (Vector3 position in _placementCells)
+            {
+                if (!CanUsePlacementCell(hud, position)) continue;
+                bool active = _placementPreview.enabled && position == highlighted;
+                Rect cell = PlacementCellRect(hud, position);
+                Fill(cell, active ? new Color(.77f, 1f, .79f, .94f) : new Color(.52f, 1f, .65f, .63f), 5f);
+                Fill(Inset(cell, active ? 2.4f : 1.3f),
+                    active ? new Color(.14f, .55f, .33f, .47f) : new Color(.14f, .44f, .25f, .39f), 4f);
             }
         }
 

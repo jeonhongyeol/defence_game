@@ -164,19 +164,22 @@ namespace AstralGuardians.Gameplay
                 : ArtworkFor(currentType, art.StageIndex, isCamo);
             _sr.sprite = art.Sprite(name);
             if (!boss) art.Profile?.DiscoverEnemy(DiscoveryKey(name, currentType));
-            _sr.drawMode = SpriteDrawMode.Sliced;
+            _sr.drawMode = SpriteDrawMode.Simple;
             float height = boss ? (name == "Ignis" ? 1.19f : 1.04f) :
                 currentType >= BloomType.Ceramic ? 1.03f : currentType == BloomType.Lead ? .98f : .87f;
             HitRadius = boss ? .78f : .53f;
-            _sr.size = new Vector2(_sr.sprite.bounds.size.x * height, height);
+            transform.localScale = Vector3.one * height;
             tint = name == "Bloom" ? Color.Lerp(tint, Color.white, .32f) : Color.white;
             if (boss && TryGetComponent(out BossBloomBehaviour behaviour))
+            {
+                transform.localScale *= behaviour.bossType == BossType.Scout ? 1.55f : 1.85f;
                 tint = behaviour.bossType switch
                 {
                     BossType.Vortex => new Color(.83f, .78f, 1f),
                     BossType.Glacies => new Color(.61f, .88f, 1f),
                     _ => Color.white
                 };
+            }
             if (isCamo) tint.a = .63f;
             _sr.color = tint;
             if (_outerLayer == null) return;
@@ -186,8 +189,8 @@ namespace AstralGuardians.Gameplay
             if (_outerLayer.enabled)
             {
                 _outerLayer.sprite = art.Sprite(BalloonArt((BloomType)((int)currentType - 1)));
-                _outerLayer.transform.localScale = Vector3.one * (height * .90f);
-                _outerLayer.transform.localPosition = new Vector3(-.095f, -.11f);
+                _outerLayer.transform.localScale = Vector3.one * .90f;
+                _outerLayer.transform.localPosition = new Vector3(0f, -.08f);
                 _outerLayer.color = new Color(1f, 1f, 1f, tint.a * .88f);
             }
         }
