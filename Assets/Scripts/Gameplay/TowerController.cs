@@ -151,6 +151,7 @@ namespace AstralGuardians.Gameplay
 
             nextUpgradeCosts[pathIndex] = Mathf.RoundToInt(cost * 1.65f);
             UpdateArtwork();
+            BattleArt.Active?.Profile?.TrackUpgrade();
             return true;
         }
 

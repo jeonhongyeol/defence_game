@@ -11,7 +11,10 @@ namespace AstralGuardians.Gameplay
         private int _catalogEnemy;
         private string _armoryMessage;
 
-        private int TowerDamage(int type) => (type == 1 ? 5 : 3) + _armory.Rank(type) - 1;
+        private int TowerDamage(int type) => (type == 1 ? 5 : 3) + _armory.Rank(type) - 1 + _armory.RuneBonus(0);
+        private float EffectiveRange(int type) => TowerRanges[type] + _armory.RuneBonus(1) * .18f +
+            (type == 0 ? _armory.ResearchRank(0) * .2f : 0f);
+
         private string ArmoryTowerArt(int type) => _armory.Rank(type) >= 3 ? EliteTowers[type] : TowerArtwork[type];
 
         private void DrawWallet(float x, float y)
@@ -37,7 +40,8 @@ namespace AstralGuardians.Gameplay
             DrawWallet(frame.xMax - 249f, frame.y + 14f);
             if (WorldButton(new Rect(frame.xMax - 52f, frame.y + 12f, 35f, 36f), "X"))
             {
-                _worldPanel = WorldPanel.None;
+                _worldPanel = _returnToPrep ? WorldPanel.Prep : WorldPanel.None;
+                _returnToPrep = false;
                 return;
             }
 
@@ -99,7 +103,7 @@ namespace AstralGuardians.Gameplay
             Image(new Rect(preview.x + 51f, preview.y + 126f, 158f, 65f), "DisplayPedestal", Color.white);
             Image(new Rect(preview.x + 48f, preview.y + 40f, 165f, 127f), ArmoryTowerArt(selected), Color.white);
             Label(new Rect(preview.x + 13f, preview.y + 180f, 235f, 24f),
-                $"피해 {TowerDamage(selected)}  ·  사거리 {TowerRanges[selected]:0.00}", _center, Cream);
+                $"피해 {TowerDamage(selected)}  ·  사거리 {EffectiveRange(selected):0.00}", _center, Cream);
             Label(new Rect(preview.x + 13f, preview.y + 204f, 235f, 22f), TowerTraits[selected], _center, Cream);
             bool max = _armory.Rank(selected) == ArmoryProfile.MaxTowerRank;
             string upgrade = max ? "최대 레벨" : _armory.Manuals > 0 ? "교본 1 강화" : $"강화 {_armory.UpgradeCost(selected)}";

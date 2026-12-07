@@ -5,7 +5,7 @@ namespace AstralGuardians.Gameplay
 {
     public sealed partial class BuildDemo
     {
-        private enum WorldPanel { None, Stage, Missions, Towers, Shop, Summon, Bestiary, Daily }
+        private enum WorldPanel { None, Stage, Missions, Towers, Shop, Summon, Bestiary, Daily, Services, Mail, Profile, Prep, Patrol, Runes, Treasure, Skins, Achievements, Forge, Tech }
         private WorldPanel _worldPanel;
         private readonly Dictionary<int, Texture2D> _routePreviews = new();
         private static readonly Vector2[] DesertMedals =
@@ -50,6 +50,8 @@ namespace AstralGuardians.Gameplay
             var daily = new Rect(12f, 61f, 104f, 55f);
             if (WorldButton(daily, "출석 보상", _armory.CanClaimDaily))
                 _worldPanel = WorldPanel.Daily;
+            if (WorldButton(new Rect(hud.Width - 117f, 61f, 104f, 45f), "작전 본부"))
+                _worldPanel = WorldPanel.Services;
             string[] tabs = { "임무", "타워", "상점", "소환", "도감", "이어서" };
             Fill(new Rect(center - 289f, hud.Height - 73f, 578f, 68f), Ink, 13f);
             for (int i = 0; i < tabs.Length; i++)
@@ -120,6 +122,11 @@ namespace AstralGuardians.Gameplay
                 DrawDailyRewards(hud);
                 return;
             }
+            if (_worldPanel >= WorldPanel.Services || _worldPanel == WorldPanel.Missions)
+            {
+                DrawServicePanel(hud);
+                return;
+            }
             if (_worldPanel >= WorldPanel.Towers)
             {
                 DrawArmoryPanel(hud);
@@ -137,11 +144,7 @@ namespace AstralGuardians.Gameplay
             {
                 DrawStageCard(frame, heading, unlocked);
             }
-            else if (_worldPanel == WorldPanel.Missions)
-            {
-                Label(heading, "임무 기록", _heading, Gold);
-                DrawMissionHistory(frame);
-            }
+
 
         }
 
@@ -161,12 +164,8 @@ namespace AstralGuardians.Gameplay
             foreach (var wave in stage.Waves)
                 foreach (var group in wave.groups)
                 {
-                    string art = BossBloomBehaviour.Artwork(group.bossType) ?? (group.bloomType switch
-                    {
-                        BloomType.Lead => _selectedStage >= 3 ? "StormBloom" : "Armored",
-                        BloomType.Ceramic => _selectedStage >= 6 ? "CrystalBloom" : "Ceramic",
-                        _ => "Bloom"
-                    });
+                    string art = BossBloomBehaviour.Artwork(group.bossType) ??
+                        BloomEntity.ArtworkFor(group.bloomType, _selectedStage, group.isCamo);
                     if (icons >= 4 || !shown.Add(art)) continue;
                     var portrait = new Rect(frame.x + 98f + icons++ * 60f, frame.y + 246f, 47f, 46f);
                     Panel(portrait, Ink, Rim);
@@ -174,24 +173,10 @@ namespace AstralGuardians.Gameplay
                 }
 
             if (WorldButton(new Rect(frame.x + 118f, frame.yMax - 60f, 196f, 48f),
-                _selectedStage <= unlocked ? "전투 시작" : "이전 임무를 완료하세요", true, _selectedStage <= unlocked))
-                OpenStage(_selectedStage);
-        }
-
-        private void DrawMissionHistory(Rect frame)
-        {
-            int start = _chapter * Campaign.StagesPerChapter;
-            for (int i = 0; i < Campaign.StagesPerChapter; i++)
+                _selectedStage <= unlocked ? "전투 준비" : "이전 임무를 완료하세요", true, _selectedStage <= unlocked))
             {
-                int index = start + i;
-                int stars = Campaign.Stars(index);
-                float x = frame.x + 24f + i % 2 * 195f;
-                float y = frame.y + 55f + i / 2 * 54f;
-                var row = new Rect(x, y, 188f, 44f);
-                Panel(row, Ink, stars > 0 ? Gold : Rim);
-                Image(new Rect(x + 5f, y + 5f, 32f, 32f), stars > 0 ? "GoldStar" : "QuestChest", Color.white);
-                Label(new Rect(x + 37f, y + 4f, 147f, 36f),
-                    $"{index + 1}단계  {(stars > 0 ? "미션 완료" : "미완료")}", _body, Cream);
+                _plannedBoosters = 0;
+                _worldPanel = WorldPanel.Prep;
             }
         }
 

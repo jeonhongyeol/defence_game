@@ -140,7 +140,7 @@ namespace AstralGuardians.Gameplay
                 if (bloom != null && bloom.gameObject.activeInHierarchy &&
                     Vector3.Distance(center, bloom.transform.position) <= radius)
                 {
-                    if (applySlow) bloom.ApplySlow(0.45f, 1.8f);
+                    if (applySlow) bloom.ApplySlow(0.45f, 1.8f + .25f * (BattleArt.Active?.Profile?.ResearchRank(2) ?? 0));
                     bloom.TakeDamage(_damage, _damageType);
                 }
             }

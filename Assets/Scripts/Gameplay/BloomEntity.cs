@@ -95,6 +95,7 @@ namespace AstralGuardians.Gameplay
                 PoolManager.Instance.Spawn("PopEffect", transform.position, Quaternion.identity);
                 if (currentType == BloomType.Red)
                 {
+                    BattleArt.Active?.Profile?.TrackDefeat();
                     PoolManager.Instance.Despawn("Bloom", gameObject);
                     return;
                 }
@@ -106,6 +107,7 @@ namespace AstralGuardians.Gameplay
                 }
                 if (currentType == BloomType.Moab)
                 {
+                    BattleArt.Active?.Profile?.TrackDefeat();
                     for (int i = 0; i < 4; i++)
                         SpawnChild(BloomType.Ceramic, DistanceTravelled - (i * 0.2f));
                     PoolManager.Instance.Despawn("Bloom", gameObject);
@@ -145,17 +147,9 @@ namespace AstralGuardians.Gameplay
             if (art == null || _sr == null) return;
 
             Color tint = _sr.color;
-            string name = currentType switch
-            {
-                BloomType.Lead => "Armored",
-                BloomType.Ceramic => "Ceramic",
-                BloomType.Moab => "Cluster",
-                _ => "Bloom"
-            };
-            if (boss && TryGetComponent(out BossBloomBehaviour vessel))
-                name = BossBloomBehaviour.Artwork(vessel.bossType) ?? "Airship";
-            else if (art.StageIndex >= 3 && currentType == BloomType.Lead) name = "StormBloom";
-            else if (art.StageIndex >= 6 && currentType == BloomType.Ceramic) name = "CrystalBloom";
+            string name = boss && TryGetComponent(out BossBloomBehaviour vessel)
+                ? BossBloomBehaviour.Artwork(vessel.bossType) ?? "Airship"
+                : ArtworkFor(currentType, art.StageIndex, isCamo);
             _sr.sprite = art.Sprite(name);
             _sr.drawMode = SpriteDrawMode.Sliced;
             float height = boss ? (name == "Ignis" ? 1.14f : .83f) : currentType >= BloomType.Ceramic ? .63f : .50f;
@@ -172,8 +166,28 @@ namespace AstralGuardians.Gameplay
             _sr.color = tint;
             if (_outerLayer == null) return;
 
-            _outerLayer.enabled = !boss && currentType >= BloomType.Blue && currentType <= BloomType.Pink;
+            _outerLayer.enabled = !boss && name == "Bloom" && currentType >= BloomType.Blue && currentType <= BloomType.Pink;
             _outerLayer.color = new Color(.42f, .68f, 1f, tint.a * .86f);
+        }
+        internal static string ArtworkFor(BloomType type, int stage, bool camo)
+        {
+            if (stage >= 10 && stage < 20)
+            {
+                if (camo || type == BloomType.Pink) return "SwampWisp";
+                if (type == BloomType.Green || type == BloomType.Yellow) return "SwampSlime";
+            }
+            if (stage >= 50 && stage < 60)
+            {
+                if (type == BloomType.Lead || type == BloomType.Ceramic) return "ReefCrab";
+                if (type == BloomType.Pink || camo) return "ReefJelly";
+            }
+            return type switch
+            {
+                BloomType.Lead => stage >= 3 ? "StormBloom" : "Armored",
+                BloomType.Ceramic => stage >= 6 ? "CrystalBloom" : "Ceramic",
+                BloomType.Moab => "Cluster",
+                _ => "Bloom"
+            };
         }
     }
 }

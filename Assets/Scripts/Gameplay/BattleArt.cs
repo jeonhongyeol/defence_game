@@ -7,6 +7,8 @@ namespace AstralGuardians.Gameplay
     {
         internal static BattleArt Active { get; private set; }
         internal int StageIndex { get; set; }
+        internal ArmoryProfile Profile { get; set; }
+        internal BattleSound Sound { get; set; }
 
         private readonly Dictionary<string, Sprite> _sprites = new();
         private readonly Dictionary<string, Texture2D> _textures = new();
@@ -89,6 +91,7 @@ namespace AstralGuardians.Gameplay
 
         internal void Impact(Vector3 position, Color tint, float radius)
         {
+            Sound?.Effect();
             Emit("Ring", position, tint, radius, radius * 2.9f, .4f, Vector3.zero, 0f);
             Emit("Glow", position, tint, radius * 1.7f, radius * 2f, .32f, Vector3.zero, 0f);
             for (int i = 0; i < 5; i++)
@@ -106,7 +109,7 @@ namespace AstralGuardians.Gameplay
             var particle = _particles.Find(item => item.Remaining <= 0f);
             if (particle == null)
             {
-                if (_particles.Count >= 96) return;
+                if (_particles.Count >= (Profile != null && Profile.LowEffects ? 30 : 96)) return;
                 particle = new Particle { Renderer = Place(spriteName, position, size, 24) };
                 _particles.Add(particle);
             }

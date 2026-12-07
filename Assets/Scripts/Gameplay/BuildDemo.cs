@@ -47,6 +47,15 @@ namespace AstralGuardians.Gameplay
         private bool _pausedBeforeDialog;
         private Vector3 _heroPosition;
         private ArmoryProfile _armory;
+        private BattleSound _sound;
+        private static int _requestedBoosters;
+        private static int _requestedPreparation = -1;
+        private bool _returnToPrep;
+        private int _availableBoosters;
+        private int _plannedBoosters;
+        private int _clearGold;
+        private int _clearGems;
+        private float _nextAutoWave;
         private int[] _equippedTowers;
         private static readonly string[] HeroNames = { "레오나", "실비아", "볼트", "아르카나" };
         private static readonly string[] HeroArt = { "Leona", "Silvia", "Volt", "Arcana" };
@@ -59,6 +68,8 @@ namespace AstralGuardians.Gameplay
         private static void ResetSession()
         {
             _requestedStage = -1;
+            _requestedBoosters = 0;
+            _requestedPreparation = -1;
             _enteredCampaign = false;
             _splashPlayed = false;
             _dailyOffered = false;
@@ -103,8 +114,16 @@ namespace AstralGuardians.Gameplay
 #endif
             Time.timeScale = 1f;
             _stageIndex = _requestedStage;
+            _availableBoosters = _requestedBoosters;
+            _requestedBoosters = 0;
             _requestedStage = -1;
-            _selectedStage = _stageIndex >= 0 ? _stageIndex : Campaign.LastUnlocked;
+            _selectedStage = _stageIndex >= 0 ? _stageIndex :
+                _requestedPreparation >= 0 ? _requestedPreparation : Campaign.LastUnlocked;
+            if (_requestedPreparation >= 0)
+            {
+                _requestedPreparation = -1;
+                _worldPanel = WorldPanel.Prep;
+            }
             _chapter = _selectedStage / Campaign.StagesPerChapter;
             _font = Resources.Load<Font>("CampaignSans");
             _armory = new ArmoryProfile();
@@ -119,10 +138,15 @@ namespace AstralGuardians.Gameplay
             _camera = new GameObject("Battle Camera").AddComponent<Camera>();
             _camera.transform.position = new Vector3(0f, 0f, -10f);
             _camera.orthographic = true;
+            _camera.gameObject.AddComponent<AudioListener>();
+            _sound = gameObject.AddComponent<BattleSound>();
+            _sound.Configure(_armory);
             _camera.clearFlags = CameraClearFlags.SolidColor;
             _camera.backgroundColor = new Color(.06f, .14f, .12f);
             _art = gameObject.AddComponent<BattleArt>();
             _art.StageIndex = _stageIndex;
+            _art.Profile = _armory;
+            _art.Sound = _sound;
             UpdateBackdrop();
             if (_stageIndex >= 0) SetUpBattle(Campaign.Stages[_stageIndex]);
             FrameBattlefield();
@@ -131,12 +155,19 @@ namespace AstralGuardians.Gameplay
         private void SetUpBattle(CampaignStage stage)
         {
             _game = gameObject.AddComponent<GameManager>();
-            _game.ConfigureStage(stage.Lives, stage.Gold, stage.Waves.Count);
+            int goldBonus = (_availableBoosters & 1) != 0 ? 120 : 0;
+            _availableBoosters &= ~1;
+            _game.ConfigureStage(stage.Lives + _armory.RuneBonus(5) * 2,
+                stage.Gold + goldBonus + _armory.RuneBonus(3) * 25, stage.Waves.Count);
             _game.onStageClear = new UnityEvent();
             _game.onStageClear.AddListener(() =>
             {
                 _starsEarned = Campaign.EarnedStars(_stageIndex, _game.CurrentLives);
+                int previous = Campaign.Stars(_stageIndex);
+                _clearGold = previous == 0 ? 110 : 0;
+                _clearGems = Mathf.Max(0, _starsEarned - previous) * 6;
                 Campaign.SaveClear(_stageIndex, _game.CurrentLives);
+                _armory.TrackWin();
             });
             _game.onGameOver = new UnityEvent();
             _game.onGameOver.AddListener(CancelPlacement);
@@ -157,6 +188,13 @@ namespace AstralGuardians.Gameplay
 
             _spawner = gameObject.AddComponent<WaveSpawner>();
             _spawner.ConfigureStage(stage.Waves, stage.MinimumCore);
+            _spawner.onWaveCompleted = new UnityEvent();
+            _spawner.onWaveCompleted.AddListener(() =>
+            {
+                _armory.TrackWave(_spawner.CompletedWaves);
+                _nextAutoWave = Time.unscaledTime + 3f;
+                if (!_game.IsFinished) _game.AddGold(_armory.ResearchRank(3) * 12);
+            });
             _spawner.onWaveStarted = new UnityEvent();
             _spawner.onWaveStarted.AddListener(() =>
             {
@@ -299,11 +337,12 @@ namespace AstralGuardians.Gameplay
         private void SetUpHero()
         {
             Vector3 position = _heroPosition;
-            var renderer = _art.Place(HeroArt[(int)_armory.SelectedHero], position, 1.23f, 13);
+            var renderer = _art.Place(CurrentHeroArt(), position, 1.23f, 13);
             _art.Shadow(position + Vector3.down * .43f, 1.05f, renderer.transform);
             _hero = renderer.gameObject.AddComponent<HeroController>();
             _hero.heroId = _armory.SelectedHero;
             _hero.attackRange = 3.5f;
+            _hero.baseDamage += _armory.Weapon + _armory.RuneBonus(4) + _armory.RuneSetBonus;
             _hero.skill1Cooldown = 14f;
             _hero.skill2Cooldown = 24f;
             _hero.skill2UnlockLevel = 3;
@@ -313,7 +352,7 @@ namespace AstralGuardians.Gameplay
             _hero.onHeroLevelUp.AddListener(level =>
             {
                 if (level < 3) return;
-                if (_hero.heroId == HeroId.Leona) renderer.sprite = _art.Sprite("LeonaElite");
+                if (_hero.heroId == HeroId.Leona && _armory.Skin == 0) renderer.sprite = _art.Sprite("LeonaElite");
                 _art.Impact(position, new Color(1f, .73f, .31f), .68f);
             });
         }
@@ -328,7 +367,11 @@ namespace AstralGuardians.Gameplay
                 if (_dialog != ScreenDialog.None) CloseDialog();
                 else if (_stageIndex >= 0 && !_game.IsFinished) OpenDialog(ScreenDialog.Pause);
                 else if (_stageIndex >= 0) OpenStage(-1);
-                else if (_worldPanel != WorldPanel.None) _worldPanel = WorldPanel.None;
+                else if (_worldPanel != WorldPanel.None)
+                {
+                    _worldPanel = _returnToPrep ? WorldPanel.Prep : WorldPanel.None;
+                    _returnToPrep = false;
+                }
                 else if (_enteredCampaign) ReturnToTitle();
                 else OpenDialog(ScreenDialog.Quit);
             }
@@ -339,6 +382,9 @@ namespace AstralGuardians.Gameplay
                 return;
             }
 
+            if (_armory.AutoWave && !_spawner.IsSpawning && _spawner.CompletedWaves > 0 &&
+                Time.unscaledTime >= _nextAutoWave)
+                _spawner.StartNextWave();
             ReadPlacementPointer();
             UpdatePlacementPreview();
         }
@@ -355,6 +401,7 @@ namespace AstralGuardians.Gameplay
                 float cycle = Mathf.Repeat(t * (.10f + (i % 3) * .018f) + i * .618f, 1f);
                 float x = -6.9f + (i * 1.79f) % 11.5f + Mathf.Sin(cycle * 6.28f + i) * .55f;
                 float y = -2.8f + (i * .83f) % 5.5f + cycle * .63f;
+                _motes[i].enabled = !_armory.LowEffects || i < 5;
                 _motes[i].transform.position = new Vector3(x, y);
                 light.a = Mathf.Sin(cycle * Mathf.PI) * .8f;
                 _motes[i].color = light;
@@ -472,6 +519,7 @@ namespace AstralGuardians.Gameplay
             else if (move < 12f)
             {
                 _selectedTower = null;
+                _showUpgradePaths = false;
                 float nearest = .72f * .72f;
                 foreach (var candidate in TowerController.ActiveTowers)
                 {
@@ -500,7 +548,7 @@ namespace AstralGuardians.Gameplay
                 _placementPreview.sprite = _art.Sprite(ArmoryTowerArt(_dragTower));
                 _placementPreview.transform.position = position;
                 _placementPreview.color = valid ? new Color(.64f, 1f, .8f, .86f) : new Color(1f, .42f, .33f, .78f);
-                SetRange(position, TowerRanges[_dragTower], _placementPreview.color);
+                SetRange(position, EffectiveRange(_dragTower), _placementPreview.color);
             }
             else if (_selectedTower != null)
                 SetRange(_selectedTower.transform.position, _selectedTower.attackRange, new Color(.56f, .95f, 1f, .72f));
@@ -547,12 +595,17 @@ namespace AstralGuardians.Gameplay
 
         private void OnApplicationFocus(bool focused)
         {
-            if (!focused) CancelPlacement();
+            if (!focused)
+            {
+                CancelPlacement();
+                _armory?.Flush();
+            }
         }
 
         private void OnDestroy()
         {
             Time.timeScale = 1f;
+            if (_stageIndex >= 0) _armory?.Flush();
             foreach (Texture2D map in _routePreviews.Values) Destroy(map);
         }
 
@@ -603,7 +656,9 @@ namespace AstralGuardians.Gameplay
             tower.canDetectCamo = tower.archetype == TowerArchetype.Wizard;
             tower.damage = TowerDamage(type);
             tower.fireInterval = tower.archetype == TowerArchetype.Cannon ? 1.25f : .76f;
-            tower.attackRange = TowerRanges[type];
+            tower.attackRange = EffectiveRange(type);
+            tower.fireInterval *= 1f - _armory.RuneBonus(2) * .04f;
+            if (type == 1) tower.splashRadius *= 1f + _armory.ResearchRank(1) * .12f;
             tower.nextUpgradeCosts = new[] { 115, 100, 105 };
             actor.gameObject.AddComponent<ActorMotion>().Configure(actor);
             actor.gameObject.SetActive(true);

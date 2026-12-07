@@ -34,12 +34,12 @@ namespace AstralGuardians.Gameplay
         public const int StagesPerChapter = 10;
         public static readonly string[] Chapters =
         {
-            "새벽의 전초선", "에메랄드 밀림", "황금 오아시스", "빙하의 언덕", "잿불 분화구",
-            "침몰한 해안", "자수정 동굴", "하늘 정원", "별빛 성소", "황혼의 성채"
+            "새벽의 전초선", "안개 늪지", "황금 오아시스", "빙하의 언덕", "잿불 분화구",
+            "산호의 심해", "자수정 동굴", "하늘 정원", "별빛 성소", "황혼의 성채"
         };
         private static readonly string[] Backdrops =
         {
-            "Forest", "Jungle", "Oasis", "Tundra", "Crater", "Coast", "Cavern", "SkyGarden", "SanctumScene", "Citadel"
+            "Forest", "Swamp", "Oasis", "Tundra", "Crater", "Reef", "Cavern", "SkyGarden", "SanctumScene", "Citadel"
         };
         private static readonly string[] Locations =
         {

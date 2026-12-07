@@ -104,7 +104,7 @@ namespace AstralGuardians.Gameplay
             {
                 _enteredCampaign = true;
                 UpdateBackdrop();
-                if (!_dailyOffered && _armory.CanClaimDaily)
+                if (!_dailyOffered && _armory.CanClaimDaily && _armory.Notices)
                     _worldPanel = WorldPanel.Daily;
                 _dailyOffered = true;
             }
@@ -136,7 +136,7 @@ namespace AstralGuardians.Gameplay
         private void DrawDialog(BattleLayout hud)
         {
             Shade(hud);
-            var box = new Rect(hud.Width * .5f - 184f, hud.Height * .5f - 93f, 368f, 186f);
+            var box = new Rect(hud.Width * .5f - 184f, hud.Height * .5f - 109f, 368f, 218f);
             Panel(box, Ink, Gold);
             string heading = _dialog switch
             {
@@ -148,6 +148,12 @@ namespace AstralGuardians.Gameplay
             Label(new Rect(box.x + 16f, box.y + 10f, box.width - 32f, 37f), heading, _heading, Cream);
             if (_dialog == ScreenDialog.Pause)
             {
+                if (WorldButton(new Rect(box.x + 13f, box.y + 151f, 110f, 35f), _armory.Music ? "음악 켜짐" : "음악 꺼짐"))
+                    SaveSettings(!_armory.Music, _armory.Effects, _armory.Notices, _armory.LowEffects);
+                if (WorldButton(new Rect(box.x + 128f, box.y + 151f, 110f, 35f), _armory.Effects ? "효과음 켜짐" : "효과음 꺼짐"))
+                    SaveSettings(_armory.Music, !_armory.Effects, _armory.Notices, _armory.LowEffects);
+                if (WorldButton(new Rect(box.x + 243f, box.y + 151f, 110f, 35f), _armory.AutoWave ? "자동 켜짐" : "자동 꺼짐"))
+                    _armory.ToggleAutoWave();
                 if (Button(new Rect(box.x + 16f, box.y + 53f, box.width - 32f, 37f), "계속하기", Green))
                     CloseDialog();
                 if (Button(new Rect(box.x + 16f, box.y + 104f, 160f, 40f), "재시작", Ink))
@@ -201,6 +207,7 @@ namespace AstralGuardians.Gameplay
             DrawSkills(hud);
             DrawBoss(hud);
             DrawWorkshop(hud);
+            DrawBattleBoosters(hud);
 
             if (WorldButton(new Rect(hud.Width - 238f, hud.Height - 49f, 133f, 36f),
                 _spawner.IsSpawning ? "전투 중" : "웨이브 시작", true, !_spawner.IsSpawning && !_game.IsPaused))
@@ -245,7 +252,7 @@ namespace AstralGuardians.Gameplay
             var hero = new Rect(13f, hud.Height - 104f, 76f, 76f);
             Circle(hero, new Color(.19f, .82f, .78f));
             int heroIndex = (int)_hero.heroId;
-            Image(Inset(hero, 9f), heroIndex == 0 && _hero.currentLevel >= 3 ? "LeonaElite" : HeroArt[heroIndex], Color.white);
+            Image(Inset(hero, 9f), heroIndex == 0 && _hero.currentLevel >= 3 && _armory.Skin == 0 ? "LeonaElite" : CurrentHeroArt(), Color.white);
             Label(new Rect(8f, hero.yMax, 86f, 19f), $"{HeroNames[heroIndex]} Lv.{_hero.currentLevel}", _center, Cream);
 
             bool active = _spawner.IsSpawning && _spawner.WarningBoss == BossType.None && !_game.IsPaused && BloomEntity.ActiveBlooms.Count > 0;
@@ -286,38 +293,64 @@ namespace AstralGuardians.Gameplay
             }
         }
 
-        private Rect WorkshopRect(BattleLayout hud) => _selectedTower == null
-            ? Rect.zero : new Rect(hud.Width * .5f - 135f, hud.Height - 89f, 270f, 78f);
+        private bool _showUpgradePaths;
+
+        private Rect WorkshopRect(BattleLayout hud)
+        {
+            if (_selectedTower == null) return Rect.zero;
+            Vector3 screen = _camera.WorldToScreenPoint(_selectedTower.transform.position);
+            Vector2 center = hud.ToHud(screen);
+            center.x = Mathf.Clamp(center.x, 185f, hud.Width - 245f);
+            center.y = Mathf.Clamp(center.y, 155f, hud.Height - 147f);
+            return new Rect(center.x - 122f, center.y - 104f, 244f, 210f);
+        }
+
+        private bool TowerAction(Rect rect, string art, string label, bool enabled)
+        {
+            Circle(rect, Color.cyan);
+            Image(Inset(rect, 5f), art, enabled ? Color.white : Rim);
+            var tag = new Rect(rect.x - 13f, rect.yMax - 4f, rect.width + 26f, 25f);
+            Panel(tag, Ink, Rim);
+            Label(tag, label, _center, Cream);
+            return Hit(new Rect(rect.x, rect.y, rect.width, rect.height + 20f), enabled);
+        }
 
         private void DrawWorkshop(BattleLayout hud)
         {
-            if (_selectedTower == null) return;
-            Rect rect = WorkshopRect(hud);
             var tower = _selectedTower;
+            if (tower == null) return;
+            Rect menu = WorkshopRect(hud);
+            Vector2 center = menu.center;
             int type = System.Array.IndexOf(TowerTypes, tower.archetype);
             if (type < 0) return;
-            Panel(rect, Ink, Rim);
-            Label(new Rect(rect.x + 9f, rect.y + 6f, rect.width - 43f, 24f),
-                $"{TowerNames[type]} · 피해 {tower.damage} · 간격 {tower.fireInterval:0.00}초", _body, Cream);
-            if (Button(new Rect(rect.xMax - 30f, rect.y + 4f, 25f, 22f), "X", Ink))
-                _selectedTower = null;
+            bool usable = !_game.IsPaused && _spawner.WarningBoss == BossType.None;
+            if (TowerAction(new Rect(center.x - 29f, menu.y, 58f, 58f), "UpgradeCoin", "강화", usable))
+                _showUpgradePaths = !_showUpgradePaths;
 
-            float width = (rect.width - 25f) / 4f;
-            for (int path = 0; path < 3; path++)
-            {
-                string stat = path == 0 ? "화력" : path == 1 ? "연사" : "사거리";
-                bool locked = tower.IsPathLocked(path);
-                int cost = tower.nextUpgradeCosts[path];
-                if (Button(new Rect(rect.x + 7f + (width + 4f) * path, rect.y + 37f, width, 32f),
-                    locked ? $"{stat} 잠김" : $"{stat} {cost}", Green,
-                    !_game.IsPaused && !locked && _game.CurrentGold >= cost))
-                    tower.TryUpgradePath(path);
-            }
-            if (Button(new Rect(rect.x + 7f + (width + 4f) * 3, rect.y + 37f, width, 32f),
-                $"판매 {tower.GetSellRefund()}", new Color(.43f, .23f, .16f), !_game.IsPaused))
+            int priority = (int)tower.Priority;
+            string[] names = { "선두", "후미", "강한 적", "가까운 적" };
+            if (TowerAction(new Rect(menu.x, center.y - 29f, 58f, 58f), "TargetCoin", names[priority], usable))
+                tower.CycleTargetPriority(1);
+            if (TowerAction(new Rect(menu.xMax - 58f, center.y - 29f, 58f, 58f), "SellCoin",
+                $"판매 {tower.GetSellRefund()}", usable))
             {
                 tower.SellTower();
                 _selectedTower = null;
+                return;
+            }
+
+            var info = new Rect(center.x - 79f, center.y + 31f, 158f, 29f);
+            Panel(info, Ink, Rim);
+            Label(info, $"{TowerNames[type]}  ·  피해 {tower.damage}", _center, Cream);
+            if (!_showUpgradePaths) return;
+            string[] paths = { "화력", "연사", "사거리" };
+            for (int i = 0; i < paths.Length; i++)
+            {
+                int cost = tower.nextUpgradeCosts[i];
+                if (WorldButton(new Rect(menu.x + i * 82f, center.y + 66f, 80f, 37f),
+                    tower.IsPathLocked(i) ? "잠김" : $"{paths[i]} {cost}", true,
+                    usable && !tower.IsPathLocked(i) && _game.CurrentGold >= cost))
+                    tower.TryUpgradePath(i);
             }
         }
 
@@ -326,21 +359,40 @@ namespace AstralGuardians.Gameplay
             Shade(hud);
             bool cleared = _game.IsStageClear;
             bool next = cleared && _stageIndex + 1 < Campaign.Stages.Length;
-            var frame = new Rect(hud.Width * .5f - 220f, (hud.Height - 230f) * .5f, 440f, 230f);
+            var frame = new Rect(hud.Width * .5f - 238f, (hud.Height - 340f) * .5f, 476f, 340f);
             WorldFrame(frame);
-            if (cleared) DrawStars(new Rect(frame.xMax - 116f, frame.y + 11f, 98f, 28f), _starsEarned);
-            Label(new Rect(frame.x + 15f, frame.y + 9f, 410f, 34f),
-                !cleared ? "임무 실패" : next ? "미션 완료" : "캠페인 완료", _heading, Gold);
-            string result = cleared ? $"별 {_starsEarned}/3   ·   코어 {_game.CurrentLives}/{Campaign.Stages[_stageIndex].Lives}"
-                : $"완료한 웨이브 {_spawner.CompletedWaves}/{_game.TotalWaves}";
-            Label(new Rect(frame.x + 15f, frame.y + 50f, 410f, 26f), result, _body, Cream);
-            string story = cleared ? Campaign.Stages[_stageIndex].Debrief : Campaign.Stages[_stageIndex].Objective;
-            Label(new Rect(frame.x + 15f, frame.y + 84f, 410f, 80f), story, _body, Cream);
-            if (Button(new Rect(frame.x + 14f, frame.yMax - 54f, 200f, 40f), "작전실", Ink))
+            var header = new Rect(frame.x + 50f, frame.y + 7f, 376f, 47f);
+            Image(header, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
+            Label(header, !cleared ? "임무 실패" : next ? "스테이지 클리어" : "캠페인 완료", _title, Gold);
+            if (cleared)
+            {
+                DrawStars(new Rect(frame.center.x - 97f, frame.y + 65f, 194f, 55f), _starsEarned);
+                Image(new Rect(frame.center.x - 52f, frame.y + 120f, 104f, 90f), "OpenChest", Color.white);
+                RewardCard(new Rect(frame.x + 89f, frame.y + 186f, 87f, 76f), "Coin", $"+{_clearGold}");
+                RewardCard(new Rect(frame.xMax - 176f, frame.y + 186f, 87f, 76f), "Gem", $"+{_clearGems}");
+                Label(new Rect(frame.x + 16f, frame.y + 266f, 444f, 24f),
+                    Campaign.Stages[_stageIndex].Debrief, _center, Cream);
+            }
+            else
+            {
+                string[] icons = { "ArcherElite", "ForgeSword", "FrostShot" };
+                string[] tips = { "타워를 강화해 화력을 높이세요.", "대장간에서 영웅 무기를 강화하세요.", "빙결 폭탄으로 위험한 무리를 멈추세요." };
+                for (int i = 0; i < tips.Length; i++)
+                {
+                    float y = frame.y + 79f + i * 66f;
+                    Image(new Rect(frame.x + 30f, y, 57f, 57f), icons[i], Color.white);
+                    Label(new Rect(frame.x + 97f, y + 11f, 353f, 41f), tips[i], _body, Cream);
+                }
+            }
+            if (WorldButton(new Rect(frame.x + 15f, frame.yMax - 49f, 122f, 39f), "작전실"))
                 OpenStage(-1);
-            if (Button(new Rect(frame.x + 224f, frame.yMax - 54f, 202f, 40f),
-                next ? "다음 스테이지" : "다시 도전", Green))
-                OpenStage(next ? _stageIndex + 1 : _stageIndex);
+            if (WorldButton(new Rect(frame.x + 143f, frame.yMax - 49f, 135f, 39f), "다시 도전", !cleared))
+                OpenStage(_stageIndex);
+            if (next && WorldButton(new Rect(frame.x + 284f, frame.yMax - 49f, 176f, 39f), "다음 스테이지", true))
+            {
+                _requestedPreparation = _stageIndex + 1;
+                OpenStage(-1);
+            }
         }
 
         private void DrawStat(Rect rect, string icon, string value, Color color)

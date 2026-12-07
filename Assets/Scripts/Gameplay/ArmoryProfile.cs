@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace AstralGuardians.Gameplay
 {
-    internal sealed class ArmoryProfile
+    internal sealed partial class ArmoryProfile
     {
         internal const int MaxTowerRank = 5;
         internal const int SummonCost = 20;
@@ -13,7 +13,7 @@ namespace AstralGuardians.Gameplay
         private readonly int _campaignGems;
 
         [Serializable]
-        private sealed class Record
+        private sealed partial class Record
         {
             public int goldAdjustment;
             public int gemAdjustment;
@@ -83,6 +83,7 @@ namespace AstralGuardians.Gameplay
         internal ArmoryProfile()
         {
             _record = Load();
+            InitializeProgress();
             if (_record.ranks == null || _record.ranks.Length != 4) _record.ranks = new[] { 1, 1, 1, 1 };
             _record.manuals = Mathf.Max(0, _record.manuals);
             _record.dailyClaims = Mathf.Clamp(_record.dailyClaims, 0, DailyPrizes.Length);
@@ -121,7 +122,7 @@ namespace AstralGuardians.Gameplay
             if (Manuals > 0) _record.manuals--;
             else _record.goldAdjustment -= cost;
             _record.ranks[tower] = Rank(tower) + 1;
-            Save();
+            TrackUpgrade();
             return true;
         }
 
