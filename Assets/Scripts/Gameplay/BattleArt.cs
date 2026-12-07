@@ -6,6 +6,7 @@ namespace AstralGuardians.Gameplay
     public sealed class BattleArt : MonoBehaviour
     {
         internal static BattleArt Active { get; private set; }
+        internal int StageIndex { get; set; }
 
         private readonly Dictionary<string, Sprite> _sprites = new();
         private readonly Dictionary<string, Texture2D> _textures = new();
@@ -78,6 +79,12 @@ namespace AstralGuardians.Gameplay
             Emit("Glow", position, Color.white, .37f, 1.1f, .12f, direction.normalized, angle);
             if (strong)
                 Emit("Ring", position, tint, .5f, 2.4f, .28f, Vector3.zero, 0f);
+        }
+
+        internal void FrostNova(Vector3 position, float range)
+        {
+            Emit("FrostShot", position, new Color(.76f, .94f, 1f), .8f, 2.6f, .48f, Vector3.zero, 20f);
+            Impact(position, AttackColor(DamageType.Frost), range * .82f);
         }
 
         internal void Impact(Vector3 position, Color tint, float radius)

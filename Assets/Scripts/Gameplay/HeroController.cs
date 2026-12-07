@@ -102,7 +102,8 @@ namespace AstralGuardians.Gameplay
             };
 
             int finalDamage = baseDamage + (currentLevel / 3);
-            if (TryGetComponent(out SpriteRenderer renderer))
+            if (TryGetComponent(out ActorMotion motion)) motion.AttackToward(target.transform.position);
+            else if (TryGetComponent(out SpriteRenderer renderer))
                 renderer.flipX = target.transform.position.x < transform.position.x;
             BattleArt.Active?.Attack(target.transform.position, transform.position,
                 BattleArt.AttackColor(dmgType), false);

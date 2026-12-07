@@ -102,7 +102,8 @@ namespace AstralGuardians.Gameplay
 
                 Vector3 muzzle = transform.position + dir * .28f + Vector3.up * .12f;
                 var renderer = GetComponent<SpriteRenderer>();
-                if (renderer != null) renderer.flipX = dir.x < 0f;
+                if (TryGetComponent(out ActorMotion motion)) motion.AttackToward(target.transform.position);
+                else if (renderer != null) renderer.flipX = dir.x < 0f;
                 BattleArt.Active?.Attack(muzzle, target.transform.position, BattleArt.AttackColor(dmgType),
                     archetype == TowerArchetype.Cannon);
                 proj.Launch(style, muzzle, dir, 14f, damage, pierceCount, splashRadius, attackRange, dmgType);
@@ -149,7 +150,28 @@ namespace AstralGuardians.Gameplay
             else if (pathIndex == 2) { attackRange += 0.55f; splashRadius += 0.3f; canDetectCamo = true; }
 
             nextUpgradeCosts[pathIndex] = Mathf.RoundToInt(cost * 1.65f);
+            UpdateArtwork();
             return true;
+        }
+
+        private void UpdateArtwork()
+        {
+            BattleArt art = BattleArt.Active;
+            if (art == null || !TryGetComponent(out SpriteRenderer renderer)) return;
+            int upgrades = pathTiers[0] + pathTiers[1] + pathTiers[2];
+            if (upgrades < 2) return;
+            string sprite = archetype switch
+            {
+                TowerArchetype.Archer => "ArcherElite",
+                TowerArchetype.Cannon => "CannonElite",
+                TowerArchetype.IceMage => "IceElite",
+                TowerArchetype.Wizard => "WizardElite",
+                _ => null
+            };
+            if (sprite == null) return;
+            renderer.sprite = art.Sprite(sprite);
+            renderer.color = upgrades >= 5 ? new Color(1f, .91f, .66f) : Color.white;
+            art.Impact(transform.position, new Color(.92f, .70f, .31f), upgrades >= 5 ? .67f : .44f);
         }
 
         public int GetSellRefund() => Mathf.RoundToInt(TotalInvestedGold * 0.75f);

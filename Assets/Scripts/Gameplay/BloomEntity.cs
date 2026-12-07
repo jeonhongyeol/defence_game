@@ -68,7 +68,10 @@ namespace AstralGuardians.Gameplay
                 PoolManager.Instance.Despawn("Bloom", gameObject);
                 return;
             }
-            transform.position = PathManager.Instance.GetPointAtDistance(DistanceTravelled);
+            Vector3 position = PathManager.Instance.GetPointAtDistance(DistanceTravelled);
+            if (BattleArt.Active != null)
+                position.y += Mathf.Sin(Time.time * 5f + DistanceTravelled * .9f) * (currentType == BloomType.Moab ? .09f : .04f);
+            transform.position = position;
         }
 
         public void ApplySlow(float speedMultiplier, float duration)
@@ -149,7 +152,15 @@ namespace AstralGuardians.Gameplay
                 BloomType.Moab => "Cluster",
                 _ => "Bloom"
             };
-            if (boss) name = "Airship";
+            if (boss && TryGetComponent(out BossBloomBehaviour vessel))
+                name = vessel.bossType switch
+                {
+                    BossType.Vortex => "StormShip",
+                    BossType.Glacies => "GlacierShip",
+                    _ => "Airship"
+                };
+            else if (art.StageIndex >= 3 && currentType == BloomType.Lead) name = "StormBloom";
+            else if (art.StageIndex >= 6 && currentType == BloomType.Ceramic) name = "CrystalBloom";
             _sr.sprite = art.Sprite(name);
             _sr.drawMode = SpriteDrawMode.Sliced;
             float height = boss ? .83f : currentType >= BloomType.Ceramic ? .63f : .50f;

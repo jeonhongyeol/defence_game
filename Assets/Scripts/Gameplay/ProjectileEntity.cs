@@ -38,15 +38,23 @@ namespace AstralGuardians.Gameplay
             transform.position = origin;
             if (BattleArt.Active != null && TryGetComponent(out SpriteRenderer renderer))
             {
-                renderer.color = BattleArt.AttackColor(dmgType);
-                renderer.transform.localScale = new Vector3(
-                    style == ProjectileStyle.ExplosiveShell ? .54f : .72f, .34f, 1f);
+                string artwork = dmgType switch
+                {
+                    DamageType.Explosion => "ShellShot",
+                    DamageType.Magic => "ArcaneShot",
+                    DamageType.Frost => "FrostShot",
+                    _ => "ArrowShot"
+                };
+                renderer.sprite = BattleArt.Active.Sprite(artwork);
+                renderer.color = Color.white;
+                float width = style == ProjectileStyle.ExplosiveShell ? .70f : .76f;
+                renderer.transform.localScale = Vector3.one * (width / renderer.sprite.bounds.size.x);
                 transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
             }
 
             if (_style == ProjectileStyle.FrostNova)
             {
-                BattleArt.Active?.Impact(origin, BattleArt.AttackColor(DamageType.Frost), maxRange * .82f);
+                BattleArt.Active?.FrostNova(origin, maxRange);
                 TriggerAreaEffect(origin, maxRange, true);
                 PoolManager.Instance.Despawn("Projectile", gameObject);
             }

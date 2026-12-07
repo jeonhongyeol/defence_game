@@ -58,10 +58,116 @@ namespace AstralGuardians.Gameplay
             var hud = new BattleLayout(Screen.safeArea);
             Matrix4x4 previousMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(hud.Origin, Quaternion.identity, new Vector3(hud.Scale, hud.Scale, 1f));
-            if (_stageIndex < 0) DrawStageSelect(hud);
+            bool previousEnabled = GUI.enabled;
+            bool modal = _dialog != ScreenDialog.None;
+            if (modal) GUI.enabled = false;
+            if (_stageIndex < 0)
+            {
+                if (_enteredCampaign) DrawStageSelect(hud);
+                else DrawTitle(hud);
+            }
             else if (_game.IsFinished) DrawResult(hud);
-            else DrawBattle(hud);
+            else
+            {
+                DrawBattle(hud);
+                if (!modal) DrawBattleIntro(hud);
+            }
+            GUI.enabled = previousEnabled;
+            if (modal) DrawDialog(hud);
             GUI.matrix = previousMatrix;
+        }
+
+        private void DrawTitle(BattleLayout hud)
+        {
+            float elapsed = Time.unscaledTime - _sceneEnteredAt;
+            if (_showSplash && elapsed < 1.6f && _dialog == ScreenDialog.None)
+            {
+                float alpha = Mathf.Clamp01(Mathf.Min(elapsed * 4f, (1.6f - elapsed) * 4f));
+                Fill(new Rect(0f, 0f, hud.Width, hud.Height), new Color(.018f, .042f, .050f, .70f * alpha), 0f);
+                Image(new Rect(hud.Width * .5f - 43f, hud.Height * .5f - 98f, 86f, 86f), "Core",
+                    new Color(1f, 1f, 1f, alpha));
+                Label(new Rect(hud.Width * .5f - 205f, hud.Height * .5f + 7f, 410f, 54f),
+                    "Astral Guardians", _title, new Color(Cream.r, Cream.g, Cream.b, alpha));
+                return;
+            }
+
+            float x = hud.Width * .17f;
+            float y = hud.Height * .23f;
+            Fill(new Rect(x - 15f, y - 14f, 310f, 234f), new Color(.028f, .076f, .071f, .80f), 14f);
+            Label(new Rect(x + 2f, y + 1f, 272f, 24f), "아스트랄 가디언즈", _body, Gold);
+            Label(new Rect(x, y + 27f, 278f, 39f), "별빛을 지켜라", _heading, Cream);
+            if (Button(new Rect(x, y + 94f, 270f, 50f), "게임 시작", Green))
+            {
+                _enteredCampaign = true;
+                UpdateBackdrop();
+            }
+            if (Button(new Rect(x, y + 154f, 270f, 42f), "종료", Ink))
+                OpenDialog(ScreenDialog.Quit);
+        }
+
+        private void DrawBattleIntro(BattleLayout hud)
+        {
+            float age = Time.unscaledTime - _sceneEnteredAt;
+            if (age < .52f)
+                Fill(new Rect(0f, 0f, hud.Width, hud.Height), new Color(.018f, .04f, .044f, (.52f - age) * 1.8f), 0f);
+            if (age < 2.2f)
+            {
+                var banner = new Rect(hud.Width * .5f - 210f, hud.Height * .22f, 420f, 61f);
+                Panel(banner, Ink, Gold);
+                Label(new Rect(banner.x, banner.y, banner.width, 23f), Campaign.Chapters[_chapter], _center, Gold);
+                Label(new Rect(banner.x, banner.y + 22f, banner.width, 36f),
+                    $"{_stageIndex + 1}. {Campaign.Stages[_stageIndex].Title}", _title, Cream);
+            }
+            else if (Time.unscaledTime < _waveBannerUntil)
+            {
+                var banner = new Rect(hud.Width * .5f - 92f, hud.Height * .18f, 184f, 31f);
+                Panel(banner, Ink, Rim);
+                Label(banner, $"웨이브 {_game.CurrentWave} 개시", _center, Cream);
+            }
+        }
+
+        private void DrawDialog(BattleLayout hud)
+        {
+            Shade(hud);
+            var box = new Rect(hud.Width * .5f - 184f, hud.Height * .5f - 93f, 368f, 186f);
+            Panel(box, Ink, Gold);
+            string heading = _dialog switch
+            {
+                ScreenDialog.Restart => "스테이지 재시작",
+                ScreenDialog.ExitBattle => "작전실로 돌아가기",
+                ScreenDialog.Quit => "게임 종료",
+                _ => "일시정지"
+            };
+            Label(new Rect(box.x + 16f, box.y + 10f, box.width - 32f, 37f), heading, _heading, Cream);
+            if (_dialog == ScreenDialog.Pause)
+            {
+                if (Button(new Rect(box.x + 16f, box.y + 53f, box.width - 32f, 37f), "계속하기", Green))
+                    CloseDialog();
+                if (Button(new Rect(box.x + 16f, box.y + 104f, 160f, 40f), "재시작", Ink))
+                    OpenDialog(ScreenDialog.Restart);
+                if (Button(new Rect(box.x + 190f, box.y + 104f, 162f, 40f), "작전실", Ink))
+                    OpenDialog(ScreenDialog.ExitBattle);
+                return;
+            }
+
+            Label(new Rect(box.x + 16f, box.y + 55f, box.width - 32f, 48f),
+                _dialog == ScreenDialog.Quit ? "게임을 종료할까요? 클리어 기록은 저장됩니다."
+                    : "현재 전투 진행은 초기화됩니다. 클리어 기록은 저장됩니다.", _body, Cream);
+            if (Button(new Rect(box.x + 16f, box.y + 117f, 160f, 42f), "취소", Green))
+            {
+                CloseDialog();
+                return;
+            }
+            if (!Button(new Rect(box.x + 190f, box.y + 117f, 162f, 42f), "확인", new Color(.53f, .23f, .16f))) return;
+            switch (_dialog)
+            {
+                case ScreenDialog.Restart: OpenStage(_stageIndex); break;
+                case ScreenDialog.ExitBattle: OpenStage(-1); break;
+                case ScreenDialog.Quit:
+                    CloseDialog();
+                    Application.Quit();
+                    break;
+            }
         }
 
         private void DrawBattle(BattleLayout hud)
@@ -79,8 +185,8 @@ namespace AstralGuardians.Gameplay
             if (Button(new Rect(hud.Width - 103f, 12f, 40f, 36f), _game.IsFastForward ? "2×" : "1×",
                 new Color(.12f, .43f, .58f), !_game.IsPaused))
                 _game.ToggleFastForward();
-            if (Button(new Rect(hud.Width - 57f, 12f, 45f, 36f), _game.IsPaused ? "계속" : "정지", Ink))
-                _game.SetPaused(!_game.IsPaused);
+            if (Button(new Rect(hud.Width - 57f, 12f, 45f, 36f), "메뉴", Ink))
+                OpenDialog(ScreenDialog.Pause);
 
             DrawDock(hud);
             DrawSkills(hud);
@@ -91,7 +197,7 @@ namespace AstralGuardians.Gameplay
                 _spawner.IsSpawning ? "전투 중" : "웨이브 시작", Green, !_spawner.IsSpawning && !_game.IsPaused))
                 _spawner.StartNextWave();
             if (Button(new Rect(hud.Width - 98f, hud.Height - 49f, 85f, 36f), "작전실", Ink))
-                OpenStage(-1);
+                OpenDialog(ScreenDialog.ExitBattle);
 
             if (Time.unscaledTime < _noticeUntil || _dragTower >= 0)
             {
@@ -128,23 +234,24 @@ namespace AstralGuardians.Gameplay
         {
             var hero = new Rect(13f, hud.Height - 104f, 76f, 76f);
             Circle(hero, new Color(.19f, .82f, .78f));
-            Image(Inset(hero, 9f), "Leona", Color.white);
+            Image(Inset(hero, 9f), _hero.currentLevel >= 3 ? "LeonaElite" : "Leona", Color.white);
             Label(new Rect(8f, hero.yMax, 86f, 19f), $"레오나 Lv.{_hero.currentLevel}", _center, Cream);
 
             bool active = _spawner.IsSpawning && !_game.IsPaused && BloomEntity.ActiveBlooms.Count > 0;
-            if (Skill(new Rect(97f, hud.Height - 83f, 52f, 52f), "화염", new Color(.90f, .36f, .10f),
+            if (Skill(new Rect(97f, hud.Height - 83f, 52f, 52f), "화염", "FlameSkill", new Color(.90f, .36f, .10f),
                 _hero.Skill1Remaining, _hero.skill1Cooldown, active, 0))
                 _hero.ActivateSkill1();
             int unlock = _hero.currentLevel < _hero.skill2UnlockLevel ? _hero.skill2UnlockLevel : 0;
-            if (Skill(new Rect(159f, hud.Height - 83f, 52f, 52f), "격려", new Color(.29f, .72f, 1f),
+            if (Skill(new Rect(159f, hud.Height - 83f, 52f, 52f), "격려", "RallySkill", new Color(.29f, .72f, 1f),
                 _hero.Skill2Remaining, _hero.skill2Cooldown, active, unlock))
                 _hero.ActivateSkill2();
         }
 
-        private bool Skill(Rect rect, string name, Color tint, float remaining, float duration, bool active, int required)
+        private bool Skill(Rect rect, string name, string icon, Color tint, float remaining, float duration, bool active, int required)
         {
             bool ready = active && required == 0 && remaining <= 0f;
             Circle(rect, ready ? tint : Color.Lerp(tint, Ink, .46f));
+            Image(Inset(rect, 5f), icon, ready ? Color.white : new Color(.56f, .63f, .66f, .72f));
             if (remaining > 0f)
                 Fill(new Rect(rect.x + 10f, rect.yMax - 10f, (rect.width - 20f) * (1f - remaining / duration), 3f), Gold, 2f);
             string label = required > 0 ? $"Lv.{required}" : remaining > 0f ? $"{Mathf.CeilToInt(remaining)}" : name;
@@ -208,7 +315,9 @@ namespace AstralGuardians.Gameplay
             Shade(hud);
             var frame = new Rect(hud.Width * .5f - 267f, (hud.Height - 410f) * .5f, 534f, 410f);
             Panel(frame, Ink, Rim);
-            Brand(new Rect(frame.x, frame.y + 13f, frame.width, 36f));
+            Brand(new Rect(frame.x + 60f, frame.y + 13f, frame.width - 120f, 36f));
+            if (Button(new Rect(frame.x + 12f, frame.y + 14f, 59f, 30f), "타이틀", Ink))
+                ReturnToTitle();
             float x = frame.x + 17f;
             float width = frame.width - 34f;
             float tab = (width - 12f) / Campaign.Chapters.Length;
@@ -216,7 +325,10 @@ namespace AstralGuardians.Gameplay
             {
                 if (Button(new Rect(x + (tab + 6f) * chapter, frame.y + 58f, tab, 34f),
                     Campaign.Chapters[chapter], chapter == _chapter ? Green : Ink))
+                {
                     _chapter = chapter;
+                    UpdateBackdrop();
+                }
             }
 
             int unlocked = Campaign.LastUnlocked;
@@ -299,7 +411,7 @@ namespace AstralGuardians.Gameplay
         private static bool Hit(Rect rect, bool enabled)
         {
             bool previous = GUI.enabled;
-            GUI.enabled = enabled;
+            GUI.enabled = previous && enabled;
             bool clicked = GUI.Button(rect, GUIContent.none, GUIStyle.none);
             GUI.enabled = previous;
             return clicked;

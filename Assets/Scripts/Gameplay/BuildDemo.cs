@@ -36,10 +36,31 @@ namespace AstralGuardians.Gameplay
         private static readonly Vector3[] HeroPositions = { new(-.7f, .56f), new(-1.8f, .55f), new(-.7f, .56f) };
         private static readonly Vector3[] StarterPositions = { new(-4.55f, -1.85f), new(-4.2f, 1.55f), new(-4.6f, 1.18f) };
         private static int _requestedStage = -1;
+        private static bool _enteredCampaign;
+        private static bool _splashPlayed;
+        private readonly System.Collections.Generic.List<Vector3> _landmarks = new();
+        private float _sceneEnteredAt;
+        private float _waveBannerUntil;
+        private bool _showSplash;
+        private ScreenDialog _dialog;
+        private bool _pausedBeforeDialog;
+        private Vector3 _heroPosition;
+
+        private enum ScreenDialog { None, Pause, ExitBattle, Restart, Quit }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSession()
+        {
+            _requestedStage = -1;
+            _enteredCampaign = false;
+            _splashPlayed = false;
+        }
 
         private Camera _camera;
         private BattleArt _art;
         private SpriteRenderer _background;
+        private SpriteRenderer _coreVisual;
+        private readonly SpriteRenderer[] _motes = new SpriteRenderer[14];
         private GameManager _game;
         private WaveSpawner _spawner;
         private PathManager _path;
@@ -75,6 +96,9 @@ namespace AstralGuardians.Gameplay
             _requestedStage = -1;
             _chapter = (_stageIndex >= 0 ? _stageIndex : Campaign.LastUnlocked) / Campaign.StagesPerChapter;
             _font = Resources.Load<Font>("CampaignSans");
+            _sceneEnteredAt = Time.unscaledTime;
+            _showSplash = !_splashPlayed;
+            _splashPlayed = true;
 
             _camera = new GameObject("Battle Camera").AddComponent<Camera>();
             _camera.transform.position = new Vector3(0f, 0f, -10f);
@@ -82,7 +106,8 @@ namespace AstralGuardians.Gameplay
             _camera.clearFlags = CameraClearFlags.SolidColor;
             _camera.backgroundColor = new Color(.06f, .14f, .12f);
             _art = gameObject.AddComponent<BattleArt>();
-            _background = _art.Place("Forest", Vector3.zero, 1f, -40);
+            _art.StageIndex = _stageIndex;
+            UpdateBackdrop();
             if (_stageIndex >= 0) SetUpBattle(Campaign.Stages[_stageIndex]);
             FrameBattlefield();
         }
@@ -101,7 +126,9 @@ namespace AstralGuardians.Gameplay
             _game.onGameOver.AddListener(CancelPlacement);
 
             var pool = gameObject.AddComponent<PoolManager>();
-            SetUpMap(Routes[_chapter]);
+            Vector3[] route = System.Array.ConvertAll(Routes[_chapter], StagePoint);
+            _heroPosition = StagePoint(HeroPositions[_chapter]);
+            SetUpMap(route);
             SetUpHero();
 
             var enemy = _art.Place("Bloom", Vector3.zero, 1f, 8).gameObject;
@@ -116,7 +143,12 @@ namespace AstralGuardians.Gameplay
             _spawner = gameObject.AddComponent<WaveSpawner>();
             _spawner.ConfigureStage(stage.Waves);
             _spawner.onWaveStarted = new UnityEvent();
-            _spawner.onWaveStarted.AddListener(() => _bossName = null);
+            _spawner.onWaveStarted.AddListener(() =>
+            {
+                _bossName = null;
+                _waveBannerUntil = Time.unscaledTime + 1.25f;
+                _art.Impact(route[0] + Vector3.right * .5f, new Color(.50f, .84f, 1f), .65f);
+            });
             _spawner.onBossSpawned = new UnityEvent<BossType>();
             _spawner.onBossSpawned.AddListener(boss => _bossName = boss switch
             {
@@ -126,7 +158,7 @@ namespace AstralGuardians.Gameplay
             });
 
             var starter = _chapter == 0 ? 0 : 3;
-            PlaceTower(StarterPositions[_chapter], starter);
+            PlaceTower(StagePoint(StarterPositions[_chapter]), starter);
             if (_stageIndex == 0)
             {
                 ShowNotice("수호자를 길 옆 잔디로 끌어 배치하세요.");
@@ -136,6 +168,30 @@ namespace AstralGuardians.Gameplay
             _placementPreview.enabled = false;
             _rangePreview = _art.Place("Ring", Vector3.zero, 1f, -1);
             _rangePreview.enabled = false;
+        }
+
+        private Vector3 StagePoint(Vector3 point)
+        {
+            int step = _stageIndex % Campaign.StagesPerChapter;
+            if (step == 1) point.y = -point.y;
+            if (step == 2)
+            {
+                point.y = point.y * .88f + .14f * Mathf.Sin(point.x * .5f);
+                point.x += .18f * Mathf.Sin(point.y);
+            }
+            return point;
+        }
+
+        private void UpdateBackdrop()
+        {
+            string backdrop = !_enteredCampaign && _stageIndex < 0 ? "TitleScene" : _chapter switch
+            {
+                1 => "StormScene",
+                2 => "SanctumScene",
+                _ => "Forest"
+            };
+            if (_background == null) _background = _art.Place(backdrop, Vector3.zero, 1f, -40);
+            else _background.sprite = _art.Sprite(backdrop);
         }
 
         private void SetUpMap(Vector3[] route)
@@ -169,12 +225,28 @@ namespace AstralGuardians.Gameplay
                 shadow.transform.rotation = paving.transform.rotation;
             }
             _art.Place("Glow", route[^1], 2.3f, -11).color = new Color(.25f, .85f, 1f, .72f);
-            _art.Place("Core", route[^1] + Vector3.up * .08f, 1.45f, 4);
+            _coreVisual = _art.Place("Core", route[^1] + Vector3.up * .08f, 1.45f, 4);
+            for (int i = 0; i < _motes.Length; i++)
+                _motes[i] = _art.Place("Glow", Vector3.zero, .12f, 0);
+
+            string landmark = _chapter == 0 ? "ForestRune" : _chapter == 1 ? "StormRune" : "SanctumRune";
+            int step = _stageIndex % Campaign.StagesPerChapter;
+            var scenery = new Vector3[] { new(-6.25f, 1.7f), new(-4.95f, -2.72f), new(3.8f, 2.45f),
+                new(2.7f, -2.86f) };
+            for (int i = 0; i < scenery.Length; i++)
+            {
+                Vector3 position = StagePoint(scenery[i] + Vector3.right * .26f * step);
+                if (_path.OverlapsPath(position, .9f) || (position - _heroPosition).sqrMagnitude < 1.5f ||
+                    (position - StagePoint(StarterPositions[_chapter])).sqrMagnitude < 1.2f) continue;
+                _landmarks.Add(position);
+                _art.Shadow(position + Vector3.down * .26f, .87f);
+                _art.Place(landmark, position, .95f + .10f * step, 3).flipX = i % 2 != 0;
+            }
         }
 
         private void SetUpHero()
         {
-            Vector3 position = HeroPositions[_chapter];
+            Vector3 position = _heroPosition;
             var renderer = _art.Place("Leona", position, 1.12f, 13);
             _art.Shadow(position + Vector3.down * .43f, 1.05f, renderer.transform);
             _hero = renderer.gameObject.AddComponent<HeroController>();
@@ -183,12 +255,30 @@ namespace AstralGuardians.Gameplay
             _hero.skill2Cooldown = 24f;
             _hero.skill2UnlockLevel = 3;
             _hero.xpToNextLevel = 20f;
+            renderer.gameObject.AddComponent<ActorMotion>().Configure(renderer);
+            _hero.onHeroLevelUp = new UnityEvent<int>();
+            _hero.onHeroLevelUp.AddListener(level =>
+            {
+                if (level < 3) return;
+                renderer.sprite = _art.Sprite("LeonaElite");
+                _art.Impact(position, new Color(1f, .73f, .31f), .68f);
+            });
         }
 
         private void Update()
         {
             FrameBattlefield();
-            if (_stageIndex < 0 || _loading) return;
+            AnimateScenery();
+            if (_loading) return;
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (_dialog != ScreenDialog.None) CloseDialog();
+                else if (_stageIndex >= 0 && !_game.IsFinished) OpenDialog(ScreenDialog.Pause);
+                else if (_stageIndex >= 0) OpenStage(-1);
+                else if (_enteredCampaign) ReturnToTitle();
+                else OpenDialog(ScreenDialog.Quit);
+            }
+            if (_stageIndex < 0 || _loading || _dialog != ScreenDialog.None) return;
             if (_game.IsFinished || _game.IsPaused)
             {
                 CancelPlacement();
@@ -199,17 +289,40 @@ namespace AstralGuardians.Gameplay
             UpdatePlacementPreview();
         }
 
+        private void AnimateScenery()
+        {
+            if (_coreVisual == null) return;
+            float t = Time.time;
+            _coreVisual.transform.localScale = Vector3.one * (1.45f + .025f * Mathf.Sin(t * 2.2f));
+            Color light = _chapter == 0 ? new Color(.98f, .85f, .35f) :
+                _chapter == 1 ? new Color(.34f, .81f, 1f) : new Color(.75f, .46f, 1f);
+            for (int i = 0; i < _motes.Length; i++)
+            {
+                float cycle = Mathf.Repeat(t * (.10f + (i % 3) * .018f) + i * .618f, 1f);
+                float x = -6.9f + (i * 1.79f) % 11.5f + Mathf.Sin(cycle * 6.28f + i) * .55f;
+                float y = -2.8f + (i * .83f) % 5.5f + cycle * .63f;
+                _motes[i].transform.position = new Vector3(x, y);
+                light.a = Mathf.Sin(cycle * Mathf.PI) * .8f;
+                _motes[i].color = light;
+            }
+        }
+
         private void FrameBattlefield()
         {
             _camera.orthographicSize = Mathf.Max(3.8f, 7.75f / Mathf.Max(.1f, _camera.aspect));
             float height = _camera.orthographicSize * 2f;
             float width = height * _camera.aspect;
             float fit = Mathf.Max(height, width / _background.sprite.bounds.size.x);
-            _background.transform.localScale = Vector3.one * fit;
-            _background.color = _chapter switch
+            float age = Time.unscaledTime - _sceneEnteredAt;
+            bool title = _stageIndex < 0 && !_enteredCampaign;
+            float zoom = title ? Mathf.Lerp(1.09f, 1.02f, Mathf.SmoothStep(0f, 1f, age / 5f)) : 1f;
+            _background.transform.localScale = Vector3.one * (fit * zoom);
+            _background.transform.localPosition = title
+                ? new Vector3(Mathf.Sin(age * .23f) * .065f, 0f, 0f) : Vector3.zero;
+            _background.color = _stageIndex < 0 ? Color.white : (_stageIndex % 3) switch
             {
-                1 => new Color(.77f, .92f, 1f),
-                2 => new Color(.87f, .82f, 1f),
+                1 => new Color(.78f, .89f, 1f),
+                2 => new Color(1f, .88f, .79f),
                 _ => Color.white
             };
         }
@@ -349,7 +462,9 @@ namespace AstralGuardians.Gameplay
         private bool CanPlace(Vector3 position)
         {
             if (position.x < -6.95f || position.x > 4.8f || Mathf.Abs(position.y) > 2.96f) return false;
-            if (_path.OverlapsPath(position, .72f) || (position - HeroPositions[_chapter]).sqrMagnitude < .85f * .85f) return false;
+            if (_path.OverlapsPath(position, .72f) || (position - _heroPosition).sqrMagnitude < .85f * .85f) return false;
+            foreach (Vector3 landmark in _landmarks)
+                if ((position - landmark).sqrMagnitude < .78f * .78f) return false;
             foreach (var tower in TowerController.ActiveTowers)
                 if ((position - tower.transform.position).sqrMagnitude < .77f * .77f) return false;
             return true;
@@ -376,11 +491,37 @@ namespace AstralGuardians.Gameplay
 
         private void OnDestroy() => Time.timeScale = 1f;
 
+        private void ReturnToTitle()
+        {
+            _enteredCampaign = false;
+            _showSplash = false;
+            _sceneEnteredAt = Time.unscaledTime;
+            UpdateBackdrop();
+        }
+
+        private void OpenDialog(ScreenDialog dialog)
+        {
+            if (_dialog == ScreenDialog.None && _game != null && !_game.IsFinished)
+            {
+                _pausedBeforeDialog = _game.IsPaused;
+                _game.SetPaused(true);
+                CancelPlacement();
+            }
+            _dialog = dialog;
+        }
+
+        private void CloseDialog()
+        {
+            _dialog = ScreenDialog.None;
+            if (_game != null && !_game.IsFinished) _game.SetPaused(_pausedBeforeDialog);
+        }
+
         private void OpenStage(int index)
         {
             if (_loading) return;
             _loading = true;
             _requestedStage = index;
+            _enteredCampaign = true;
             Time.timeScale = 1f;
             SceneManager.LoadScene(gameObject.scene.buildIndex);
         }
@@ -398,6 +539,7 @@ namespace AstralGuardians.Gameplay
             tower.fireInterval = tower.archetype == TowerArchetype.Cannon ? 1.25f : .76f;
             tower.attackRange = TowerRanges[type];
             tower.nextUpgradeCosts = new[] { 115, 100, 105 };
+            actor.gameObject.AddComponent<ActorMotion>().Configure(actor);
             actor.gameObject.SetActive(true);
         }
     }
