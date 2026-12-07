@@ -141,13 +141,9 @@ namespace AstralGuardians.Gameplay
                     break;
                 case HeroId.Volt:
                     foreach (var b in BloomEntity.ActiveBlooms)
-                    {
                         if (Vector3.Distance(transform.position, b.transform.position) <= attackRange * 1.3f)
-                        {
                             b.ApplySlow(0f, 2.5f);
-                            b.TakeDamage(4 + currentLevel, DamageType.Explosion);
-                        }
-                    }
+                    DamageBloomsInRadius(transform.position, attackRange * 1.3f, 4 + currentLevel, DamageType.Explosion);
                     break;
                 case HeroId.Arcana:
                     DamageBloomsInRadius(transform.position, attackRange * 1.5f, 3, DamageType.Magic);

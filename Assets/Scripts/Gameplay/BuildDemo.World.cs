@@ -5,7 +5,7 @@ namespace AstralGuardians.Gameplay
 {
     public sealed partial class BuildDemo
     {
-        private enum WorldPanel { None, Stage, Missions, Guardians }
+        private enum WorldPanel { None, Stage, Missions, Towers, Shop, Summon, Bestiary }
         private WorldPanel _worldPanel;
         private readonly Dictionary<int, Texture2D> _routePreviews = new();
 
@@ -40,17 +40,21 @@ namespace AstralGuardians.Gameplay
                     hud.Height * (.70f - .36f * fraction) + Mathf.Sin(fraction * 7.7f + _chapter * .27f) * 36f);
                 if (i > 0) DrawMapLink(nodes[i - 1], nodes[i], start + i <= unlocked);
             }
-            Fill(new Rect(center - 170f, hud.Height - 76f, 340f, 72f), Ink, 14f);
-            if (WorldButton(new Rect(center - 163f, hud.Height - 66f, 102f, 53f), "임무"))
-                _worldPanel = WorldPanel.Missions;
-            if (WorldButton(new Rect(center - 51f, hud.Height - 66f, 102f, 53f), "수호자"))
-                _worldPanel = WorldPanel.Guardians;
-            if (WorldButton(new Rect(center + 61f, hud.Height - 66f, 102f, 53f), "이어서", true))
+            DrawWallet(hud.Width - 206f, 16f);
+            string[] tabs = { "임무", "타워", "상점", "소환", "도감", "이어서" };
+            Fill(new Rect(center - 289f, hud.Height - 73f, 578f, 68f), Ink, 13f);
+            for (int i = 0; i < tabs.Length; i++)
             {
-                _selectedStage = unlocked;
-                _chapter = unlocked / Campaign.StagesPerChapter;
-                UpdateBackdrop();
-                _worldPanel = WorldPanel.Stage;
+                if (!WorldButton(new Rect(center - 280f + i * 94f, hud.Height - 64f, 89f, 49f), tabs[i], i == 5)) continue;
+                if (i == 5)
+                {
+                    _selectedStage = unlocked;
+                    _chapter = unlocked / Campaign.StagesPerChapter;
+                    UpdateBackdrop();
+                    _worldPanel = WorldPanel.Stage;
+                }
+                else _worldPanel = (WorldPanel)((int)WorldPanel.Missions + i);
+                _armoryMessage = null;
             }
 
             for (int i = 0; i < nodes.Length; i++)
@@ -94,6 +98,11 @@ namespace AstralGuardians.Gameplay
         private void DrawWorldPanel(BattleLayout hud, int unlocked)
         {
             Shade(hud);
+            if (_worldPanel >= WorldPanel.Towers)
+            {
+                DrawArmoryPanel(hud);
+                return;
+            }
             var frame = new Rect(hud.Width * .5f - 216f, hud.Height * .5f - 179f, 432f, 358f);
             WorldFrame(frame);
             if (WorldButton(new Rect(frame.xMax - 56f, frame.y + 13f, 40f, 33f), "X"))
@@ -111,11 +120,7 @@ namespace AstralGuardians.Gameplay
                 Label(heading, "임무 기록", _heading, Gold);
                 DrawMissionHistory(frame);
             }
-            else
-            {
-                Label(heading, "수호자 도감", _heading, Gold);
-                DrawGuardianCards(frame);
-            }
+
         }
 
         private void DrawStageCard(Rect frame, Rect heading, int unlocked)
@@ -171,19 +176,6 @@ namespace AstralGuardians.Gameplay
                 Image(new Rect(x + 5f, y + 5f, 32f, 32f), stars > 0 ? "GoldStar" : "QuestChest", Color.white);
                 Label(new Rect(x + 37f, y + 4f, 147f, 36f),
                     $"{index + 1}단계  {(stars > 0 ? "미션 완료" : "미완료")}", _body, Cream);
-            }
-        }
-
-        private void DrawGuardianCards(Rect frame)
-        {
-            for (int i = 0; i < TowerArtwork.Length + 1; i++)
-            {
-                bool hero = i == 0;
-                float x = frame.x + 20f + i * 79f;
-                var card = new Rect(x, frame.y + 82f, 75f, 170f);
-                Panel(card, Ink, hero ? Gold : TowerColors[i - 1]);
-                Image(new Rect(x + 4f, card.y + 6f, 67f, 119f), hero ? "LeonaElite" : TowerArtwork[i - 1], Color.white);
-                Label(new Rect(x, card.yMax - 43f, card.width, 35f), hero ? "레오나" : TowerNames[i - 1], _center, Cream);
             }
         }
 

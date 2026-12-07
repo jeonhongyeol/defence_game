@@ -218,13 +218,14 @@ namespace AstralGuardians.Gameplay
             Fill(new Rect(dock.x - 4f, dock.yMax - 9f, dock.width + 8f, 9f), wood, 5f);
             Label(new Rect(dock.x, dock.y + 9f, dock.width, 24f), "수호자", _center, Ink);
 
-            for (int i = 0; i < TowerTypes.Length; i++)
+            for (int slot = 0; slot < _equippedTowers.Length; slot++)
             {
-                Rect card = hud.Card(i);
+                int i = _equippedTowers[slot];
+                Rect card = hud.Card(slot);
                 Color tone = TowerColors[i];
                 Color border = _dragTower == i ? new Color(.72f, 1f, .46f) : Color.Lerp(tone, Cream, .51f);
                 Panel(card, Color.Lerp(tone, Ink, .20f), border);
-                Image(new Rect(card.x + 4f, card.y + 1f, card.width - 8f, 49f), TowerArtwork[i],
+                Image(new Rect(card.x + 4f, card.y + 1f, card.width - 8f, 49f), ArmoryTowerArt(i),
                     _game.CurrentGold >= TowerCosts[i] ? Color.white : new Color(.80f, .80f, .80f));
                 Fill(new Rect(card.x + 2f, card.yMax - 19f, card.width - 4f, 17f), new Color(.17f, .11f, .06f), 4f);
                 Label(new Rect(card.x, card.yMax - 20f, card.width, 19f),
@@ -236,15 +237,16 @@ namespace AstralGuardians.Gameplay
         {
             var hero = new Rect(13f, hud.Height - 104f, 76f, 76f);
             Circle(hero, new Color(.19f, .82f, .78f));
-            Image(Inset(hero, 9f), _hero.currentLevel >= 3 ? "LeonaElite" : "Leona", Color.white);
-            Label(new Rect(8f, hero.yMax, 86f, 19f), $"레오나 Lv.{_hero.currentLevel}", _center, Cream);
+            int heroIndex = (int)_hero.heroId;
+            Image(Inset(hero, 9f), heroIndex == 0 && _hero.currentLevel >= 3 ? "LeonaElite" : HeroArt[heroIndex], Color.white);
+            Label(new Rect(8f, hero.yMax, 86f, 19f), $"{HeroNames[heroIndex]} Lv.{_hero.currentLevel}", _center, Cream);
 
             bool active = _spawner.IsSpawning && !_game.IsPaused && BloomEntity.ActiveBlooms.Count > 0;
-            if (Skill(new Rect(97f, hud.Height - 83f, 52f, 52f), "화염", "FlameSkill", new Color(.90f, .36f, .10f),
+            if (Skill(new Rect(97f, hud.Height - 83f, 52f, 52f), SkillOne[heroIndex], "FlameSkill", new Color(.90f, .36f, .10f),
                 _hero.Skill1Remaining, _hero.skill1Cooldown, active, 0))
                 _hero.ActivateSkill1();
             int unlock = _hero.currentLevel < _hero.skill2UnlockLevel ? _hero.skill2UnlockLevel : 0;
-            if (Skill(new Rect(159f, hud.Height - 83f, 52f, 52f), "격려", "RallySkill", new Color(.29f, .72f, 1f),
+            if (Skill(new Rect(159f, hud.Height - 83f, 52f, 52f), SkillTwo[heroIndex], "RallySkill", new Color(.29f, .72f, 1f),
                 _hero.Skill2Remaining, _hero.skill2Cooldown, active, unlock))
                 _hero.ActivateSkill2();
         }

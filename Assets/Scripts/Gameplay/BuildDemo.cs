@@ -45,6 +45,12 @@ namespace AstralGuardians.Gameplay
         private ScreenDialog _dialog;
         private bool _pausedBeforeDialog;
         private Vector3 _heroPosition;
+        private ArmoryProfile _armory;
+        private int[] _equippedTowers;
+        private static readonly string[] HeroNames = { "레오나", "실비아", "볼트", "아르카나" };
+        private static readonly string[] HeroArt = { "Leona", "Silvia", "Volt", "Arcana" };
+        private static readonly string[] SkillOne = { "화염", "저격", "충격", "비전" };
+        private static readonly string[] SkillTwo = { "격려", "화살비", "지원금", "정지장" };
 
         private enum ScreenDialog { None, Pause, ExitBattle, Restart, Quit }
 
@@ -99,6 +105,11 @@ namespace AstralGuardians.Gameplay
             _selectedStage = _stageIndex >= 0 ? _stageIndex : Campaign.LastUnlocked;
             _chapter = _selectedStage / Campaign.StagesPerChapter;
             _font = Resources.Load<Font>("CampaignSans");
+            _armory = new ArmoryProfile();
+            var equipped = new System.Collections.Generic.List<int>(TowerTypes.Length);
+            for (int i = 0; i < TowerTypes.Length; i++)
+                if (_armory.IsEquipped(i)) equipped.Add(i);
+            _equippedTowers = equipped.ToArray();
             _sceneEnteredAt = Time.unscaledTime;
             _showSplash = !_splashPlayed;
             _splashPlayed = true;
@@ -160,7 +171,7 @@ namespace AstralGuardians.Gameplay
             });
 
             var starter = _stageIndex < 3 ? 0 : 3;
-            PlaceTower(_starterPosition, starter);
+            PlaceTower(_starterPosition, _armory.IsEquipped(starter) ? starter : _equippedTowers[0]);
             if (_stageIndex == 0)
             {
                 ShowNotice("수호자를 길 옆 잔디로 끌어 배치하세요.");
@@ -286,9 +297,10 @@ namespace AstralGuardians.Gameplay
         private void SetUpHero()
         {
             Vector3 position = _heroPosition;
-            var renderer = _art.Place("Leona", position, 1.23f, 13);
+            var renderer = _art.Place(HeroArt[(int)_armory.SelectedHero], position, 1.23f, 13);
             _art.Shadow(position + Vector3.down * .43f, 1.05f, renderer.transform);
             _hero = renderer.gameObject.AddComponent<HeroController>();
+            _hero.heroId = _armory.SelectedHero;
             _hero.attackRange = 3.5f;
             _hero.skill1Cooldown = 14f;
             _hero.skill2Cooldown = 24f;
@@ -299,7 +311,7 @@ namespace AstralGuardians.Gameplay
             _hero.onHeroLevelUp.AddListener(level =>
             {
                 if (level < 3) return;
-                renderer.sprite = _art.Sprite("LeonaElite");
+                if (_hero.heroId == HeroId.Leona) renderer.sprite = _art.Sprite("LeonaElite");
                 _art.Impact(position, new Color(1f, .73f, .31f), .68f);
             });
         }
@@ -393,11 +405,17 @@ namespace AstralGuardians.Gameplay
             if (Input.GetMouseButtonUp(0)) ReleasePointer(_pointerPosition);
         }
 
+        private int DockTowerAt(BattleLayout layout, Vector2 hud)
+        {
+            int slot = layout.TowerAt(hud);
+            return slot >= 0 && slot < _equippedTowers.Length ? _equippedTowers[slot] : -1;
+        }
+
         private void BeginPointer(int id, Vector2 screen)
         {
             var layout = new BattleLayout(Screen.safeArea);
             Vector2 hud = layout.ToHud(screen);
-            int dockTower = layout.TowerAt(hud);
+            int dockTower = DockTowerAt(layout, hud);
             if (dockTower >= 0)
             {
                 if (_game.CurrentGold < TowerCosts[dockTower])
@@ -430,7 +448,7 @@ namespace AstralGuardians.Gameplay
             float move = (screen - _pointerStart).magnitude / layout.Scale;
             int tower = _dragTower;
             _pointerId = int.MinValue;
-            if (_startedOnDock && move < 10f && layout.TowerAt(hud) == tower) return;
+            if (_startedOnDock && move < 10f && DockTowerAt(layout, hud) == tower) return;
 
             if (layout.BlocksField(hud) || WorkshopRect(layout).Contains(hud))
             {
@@ -477,7 +495,7 @@ namespace AstralGuardians.Gameplay
             {
                 Vector3 position = WorldPoint(_pointerPosition);
                 bool valid = CanPlace(position) && _game.CurrentGold >= TowerCosts[_dragTower];
-                _placementPreview.sprite = _art.Sprite(TowerArtwork[_dragTower]);
+                _placementPreview.sprite = _art.Sprite(ArmoryTowerArt(_dragTower));
                 _placementPreview.transform.position = position;
                 _placementPreview.color = valid ? new Color(.64f, 1f, .8f, .86f) : new Color(1f, .42f, .33f, .78f);
                 SetRange(position, TowerRanges[_dragTower], _placementPreview.color);
@@ -574,14 +592,14 @@ namespace AstralGuardians.Gameplay
 
         private void PlaceTower(Vector3 position, int type)
         {
-            var actor = _art.Place(TowerArtwork[type], position, .99f, 12);
+            var actor = _art.Place(ArmoryTowerArt(type), position, .99f, 12);
             _art.Shadow(position + Vector3.down * .35f, .9f, actor.transform);
             actor.gameObject.SetActive(false);
             var tower = actor.gameObject.AddComponent<TowerController>();
             tower.archetype = TowerTypes[type];
             tower.baseCost = TowerCosts[type];
             tower.canDetectCamo = tower.archetype == TowerArchetype.Wizard;
-            tower.damage = tower.archetype == TowerArchetype.Cannon ? 5 : 3;
+            tower.damage = TowerDamage(type);
             tower.fireInterval = tower.archetype == TowerArchetype.Cannon ? 1.25f : .76f;
             tower.attackRange = TowerRanges[type];
             tower.nextUpgradeCosts = new[] { 115, 100, 105 };
