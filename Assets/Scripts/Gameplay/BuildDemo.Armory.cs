@@ -205,17 +205,18 @@ namespace AstralGuardians.Gameplay
             new[] { "군집 비행체", "Cluster", "겹 체력 200", "이동 1.4", "파괴하면 세라믹 침식체 넷으로 갈라집니다." },
             new[] { "아이어노스", "Airship", "체력은 스테이지별", "이동 0.9", "일정 시간마다 체력을 회복합니다." },
             new[] { "볼텍스", "StormShip", "체력은 스테이지별", "이동 1.35", "돌풍으로 가속하며 가까운 타워의 연사를 늦춥니다." },
-            new[] { "글라키에스", "GlacierShip", "체력은 스테이지별", "이동 0.9", "분열체를 부르고 가까운 타워를 얼립니다." }
+            new[] { "글라키에스", "GlacierShip", "체력은 스테이지별", "이동 0.9", "분열체를 부르고 가까운 타워를 얼립니다." },
+            new[] { "화염룡 이그니스", "Ignis", "체력은 스테이지별", "이동 1.05", "불꽃을 내뿜어 가까운 타워의 연사를 늦춥니다." }
         };
 
         private void DrawBestiary(Rect frame)
         {
             for (int i = 0; i < Enemies.Length; i++)
             {
-                var card = new Rect(frame.x + i % 4 * 95f, frame.y + i / 4 * 137f, 90f, 125f);
+                var card = new Rect(frame.x + i % 3 * 125f, frame.y + i / 3 * 95f, 118f, 88f);
                 Panel(card, new Color(.33f, .22f, .14f), i == _catalogEnemy ? Gold : Rim);
-                Image(new Rect(card.x + 7f, card.y + 11f, 76f, 77f), Enemies[i][1], EnemyTint(i));
-                Label(new Rect(card.x, card.y + 88f, card.width, 30f), Enemies[i][0], _center, Cream);
+                Image(new Rect(card.x + 20f, card.y + 5f, 78f, 57f), Enemies[i][1], EnemyTint(i));
+                Label(new Rect(card.x, card.y + 63f, card.width, 21f), Enemies[i][0], _center, Cream);
                 if (Hit(card, true)) _catalogEnemy = i;
             }
 

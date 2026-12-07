@@ -47,6 +47,9 @@ namespace AstralGuardians.Gameplay
 
         public bool IsSpawning { get; private set; }
         public int CompletedWaves => _currentWaveIndex;
+        internal BossType WarningBoss { get; private set; }
+        internal float WarningRemaining { get; private set; }
+        internal const float BossWarningDuration = 2.4f;
 
         private bool _finiteStage;
         private int _minimumCore;
@@ -82,6 +85,23 @@ namespace AstralGuardians.Gameplay
             onWaveStarted?.Invoke();
 
             WaveDefinition def = index < waves.Count ? waves[index] : GenerateProceduralWave(displayWave);
+            var bossGroup = def.groups.Find(group => group.bossType != BossType.None);
+            if (_finiteStage && bossGroup != null)
+            {
+                WarningBoss = bossGroup.bossType;
+                WarningRemaining = BossWarningDuration;
+                while (WarningRemaining > 0f)
+                {
+                    yield return null;
+                    if (GameManager.Instance.IsFinished)
+                    {
+                        WarningBoss = BossType.None;
+                        yield break;
+                    }
+                    if (!GameManager.Instance.IsPaused) WarningRemaining -= Time.unscaledDeltaTime;
+                }
+                WarningBoss = BossType.None;
+            }
 
             foreach (var group in def.groups)
             {

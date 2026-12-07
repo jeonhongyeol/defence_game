@@ -149,6 +149,7 @@ namespace AstralGuardians.Gameplay
                 int lives = 32 + region * 3;
                 int waveCount = 4 + (region + mission) % 4;
                 bool bossStage = mission == StagesPerChapter - 1;
+                BossType bossType = region == 4 ? BossType.Ignis : (BossType)(1 + region % 3);
                 bool holdCore = !bossStage && mission % 3 == 1;
                 var waves = new WaveDefinition[waveCount];
                 for (int wave = 0; wave < waveCount; wave++)
@@ -161,12 +162,12 @@ namespace AstralGuardians.Gameplay
                     var second = Group(flanks, 3 + region / 2 + wave, spacing + .13f, region >= 4 && mission % 2 == 0);
                     int reward = 105 + region * 7 + wave * 8;
                     waves[wave] = bossStage && wave == waveCount - 1
-                        ? Wave(reward, first, Boss((BossType)(1 + region % 3), 95 + region * 14))
+                        ? Wave(reward, first, Boss(bossType, 95 + region * 14))
                         : Wave(reward, first, second);
                 }
 
                 string name = $"{Chapters[region]} · {Locations[mission]}";
-                string briefing = bossStage ? "마지막 파수꾼이 나타났습니다. 비행선이 코어에 닿기 전에 격파하세요."
+                string briefing = bossStage ? $"{BossBloomBehaviour.DisplayName(bossType)}가 코어에 닿기 전에 격파하세요."
                     : holdCore ? "코어의 방어선을 지켜야 다음 작전이 열립니다. 목표 체력을 유지하세요."
                     : "침식체가 새 경로로 접근합니다. 길의 굽이가 잘 보이는 곳에 수호자를 배치하세요.";
                 string debrief = index == stages.Length - 1 ? "황혼의 성채를 탈환했습니다. 백 번째 전투의 별빛이 모든 전장을 밝힙니다."

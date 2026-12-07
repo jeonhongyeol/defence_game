@@ -153,17 +153,12 @@ namespace AstralGuardians.Gameplay
                 _ => "Bloom"
             };
             if (boss && TryGetComponent(out BossBloomBehaviour vessel))
-                name = vessel.bossType switch
-                {
-                    BossType.Vortex => "StormShip",
-                    BossType.Glacies => "GlacierShip",
-                    _ => "Airship"
-                };
+                name = BossBloomBehaviour.Artwork(vessel.bossType) ?? "Airship";
             else if (art.StageIndex >= 3 && currentType == BloomType.Lead) name = "StormBloom";
             else if (art.StageIndex >= 6 && currentType == BloomType.Ceramic) name = "CrystalBloom";
             _sr.sprite = art.Sprite(name);
             _sr.drawMode = SpriteDrawMode.Sliced;
-            float height = boss ? .83f : currentType >= BloomType.Ceramic ? .63f : .50f;
+            float height = boss ? (name == "Ignis" ? 1.14f : .83f) : currentType >= BloomType.Ceramic ? .63f : .50f;
             _sr.size = new Vector2(_sr.sprite.bounds.size.x * height, height);
             tint = name == "Bloom" ? Color.Lerp(tint, Color.white, .32f) : Color.white;
             if (boss && TryGetComponent(out BossBloomBehaviour behaviour))

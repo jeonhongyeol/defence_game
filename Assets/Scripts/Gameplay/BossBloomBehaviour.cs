@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace AstralGuardians.Gameplay
 {
-    public enum BossType { None, Ironos, Vortex, Glacies }
+    public enum BossType { None, Ironos, Vortex, Glacies, Ignis }
 
     [RequireComponent(typeof(BloomEntity))]
     public class BossBloomBehaviour : MonoBehaviour
@@ -21,6 +21,24 @@ namespace AstralGuardians.Gameplay
 
         internal bool BreachFailsStage { get; private set; }
 
+        internal static string DisplayName(BossType type) => type switch
+        {
+            BossType.Ironos => "아이어노스",
+            BossType.Vortex => "볼텍스",
+            BossType.Glacies => "글라키에스",
+            BossType.Ignis => "화염룡 이그니스",
+            _ => ""
+        };
+
+        internal static string Artwork(BossType type) => type switch
+        {
+            BossType.Ironos => "Airship",
+            BossType.Vortex => "StormShip",
+            BossType.Glacies => "GlacierShip",
+            BossType.Ignis => "Ignis",
+            _ => null
+        };
+
         private void Awake() => _bloom = GetComponent<BloomEntity>();
 
         public void SetupBoss(BossType type, int hp, bool breachFailsStage = false)
@@ -31,10 +49,10 @@ namespace AstralGuardians.Gameplay
             maxBossHp = hp;
             _bloom.currentHp = hp;
             _lastSkullThreshold = 4;
-            _skillTimer = skillInterval;
+            _skillTimer = type == BossType.Ignis ? 3.4f : skillInterval;
 
             transform.localScale = _originalScale * 1.85f;
-            _bloom.moveSpeed = type == BossType.Vortex ? 1.35f : 0.9f;
+            _bloom.moveSpeed = type == BossType.Vortex ? 1.35f : type == BossType.Ignis ? 1.05f : .9f;
             _bloom.RefreshArtwork(true);
             BattleArt.Active?.Impact(transform.position, new Color(.97f, .49f, .16f), .75f);
         }
@@ -54,7 +72,7 @@ namespace AstralGuardians.Gameplay
             _skillTimer -= Time.deltaTime;
             if (_skillTimer <= 0f)
             {
-                _skillTimer = skillInterval;
+                _skillTimer = bossType == BossType.Ignis ? 5f : skillInterval;
                 TriggerPeriodicSkill();
             }
 
@@ -70,6 +88,9 @@ namespace AstralGuardians.Gameplay
                     break;
                 case BossType.Vortex:
                     StartCoroutine(VortexStormRoutine());
+                    break;
+                case BossType.Ignis:
+                    ScorchNearbyTowers();
                     break;
                 case BossType.Glacies:
                     for (int i = 0; i < 3; i++)
@@ -109,6 +130,19 @@ namespace AstralGuardians.Gameplay
             yield return new WaitForSeconds(4.0f);
 
             _bloom.moveSpeed = origSpeed;
+        }
+
+        private void ScorchNearbyTowers()
+        {
+            Color flame = BattleArt.AttackColor(DamageType.Fire);
+            BattleArt.Active?.Impact(transform.position, flame, 1.2f);
+            foreach (var tower in TowerController.ActiveTowers)
+            {
+                if ((tower.transform.position - transform.position).sqrMagnitude > auraRadius * auraRadius)
+                    continue;
+                tower.SlowAttacks(3f);
+                BattleArt.Active?.Attack(tower.transform.position, transform.position, flame, false);
+            }
         }
 
         private void FreezeNearbyTowers(int count, float duration)

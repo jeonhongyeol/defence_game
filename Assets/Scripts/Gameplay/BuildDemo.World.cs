@@ -5,9 +5,14 @@ namespace AstralGuardians.Gameplay
 {
     public sealed partial class BuildDemo
     {
-        private enum WorldPanel { None, Stage, Missions, Towers, Shop, Summon, Bestiary }
+        private enum WorldPanel { None, Stage, Missions, Towers, Shop, Summon, Bestiary, Daily }
         private WorldPanel _worldPanel;
         private readonly Dictionary<int, Texture2D> _routePreviews = new();
+        private static readonly Vector2[] DesertMedals =
+        {
+            new(.13f, .80f), new(.24f, .73f), new(.32f, .63f), new(.275f, .50f), new(.325f, .40f),
+            new(.445f, .405f), new(.565f, .44f), new(.685f, .414f), new(.757f, .322f), new(.846f, .244f)
+        };
 
         private void DrawStageSelect(BattleLayout hud)
         {
@@ -36,11 +41,15 @@ namespace AstralGuardians.Gameplay
             for (int i = 0; i < nodes.Length; i++)
             {
                 float fraction = i / (float)(nodes.Length - 1);
-                nodes[i] = new Vector2(Mathf.Lerp(111f, hud.Width - 113f, fraction),
+                nodes[i] = _chapter == 2 ? ProjectMapPoint(DesertMedals[i], hud) :
+                    new Vector2(Mathf.Lerp(111f, hud.Width - 113f, fraction),
                     hud.Height * (.70f - .36f * fraction) + Mathf.Sin(fraction * 7.7f + _chapter * .27f) * 36f);
                 if (i > 0) DrawMapLink(nodes[i - 1], nodes[i], start + i <= unlocked);
             }
             DrawWallet(hud.Width - 206f, 16f);
+            var daily = new Rect(12f, 61f, 104f, 55f);
+            if (WorldButton(daily, "출석 보상", _armory.CanClaimDaily))
+                _worldPanel = WorldPanel.Daily;
             string[] tabs = { "임무", "타워", "상점", "소환", "도감", "이어서" };
             Fill(new Rect(center - 289f, hud.Height - 73f, 578f, 68f), Ink, 13f);
             for (int i = 0; i < tabs.Length; i++)
@@ -78,6 +87,14 @@ namespace AstralGuardians.Gameplay
             if (_worldPanel != WorldPanel.None) DrawWorldPanel(hud, unlocked);
         }
 
+        private Vector2 ProjectMapPoint(Vector2 uv, BattleLayout hud)
+        {
+            Vector3 size = _background.sprite.bounds.size;
+            Vector3 mapPoint = new((uv.x - .5f) * size.x, (.5f - uv.y) * size.y);
+            Vector3 projected = _camera.WorldToScreenPoint(_background.transform.TransformPoint(mapPoint));
+            return hud.ToHud(projected);
+        }
+
         private void OpenRegion(int chapter)
         {
             _chapter = chapter;
@@ -98,6 +115,11 @@ namespace AstralGuardians.Gameplay
         private void DrawWorldPanel(BattleLayout hud, int unlocked)
         {
             Shade(hud);
+            if (_worldPanel == WorldPanel.Daily)
+            {
+                DrawDailyRewards(hud);
+                return;
+            }
             if (_worldPanel >= WorldPanel.Towers)
             {
                 DrawArmoryPanel(hud);
@@ -139,18 +161,12 @@ namespace AstralGuardians.Gameplay
             foreach (var wave in stage.Waves)
                 foreach (var group in wave.groups)
                 {
-                    string art = group.bossType switch
+                    string art = BossBloomBehaviour.Artwork(group.bossType) ?? (group.bloomType switch
                     {
-                        BossType.Ironos => "Airship",
-                        BossType.Vortex => "StormShip",
-                        BossType.Glacies => "GlacierShip",
-                        _ => group.bloomType switch
-                        {
-                            BloomType.Lead => _selectedStage >= 3 ? "StormBloom" : "Armored",
-                            BloomType.Ceramic => _selectedStage >= 6 ? "CrystalBloom" : "Ceramic",
-                            _ => "Bloom"
-                        }
-                    };
+                        BloomType.Lead => _selectedStage >= 3 ? "StormBloom" : "Armored",
+                        BloomType.Ceramic => _selectedStage >= 6 ? "CrystalBloom" : "Ceramic",
+                        _ => "Bloom"
+                    });
                     if (icons >= 4 || !shown.Add(art)) continue;
                     var portrait = new Rect(frame.x + 98f + icons++ * 60f, frame.y + 246f, 47f, 46f);
                     Panel(portrait, Ink, Rim);

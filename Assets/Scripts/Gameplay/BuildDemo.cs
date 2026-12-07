@@ -38,6 +38,7 @@ namespace AstralGuardians.Gameplay
         private static int _requestedStage = -1;
         private static bool _enteredCampaign;
         private static bool _splashPlayed;
+        private static bool _dailyOffered;
         private readonly System.Collections.Generic.List<Vector3> _landmarks = new();
         private float _sceneEnteredAt;
         private float _waveBannerUntil;
@@ -60,6 +61,7 @@ namespace AstralGuardians.Gameplay
             _requestedStage = -1;
             _enteredCampaign = false;
             _splashPlayed = false;
+            _dailyOffered = false;
         }
 
         private Camera _camera;
@@ -163,12 +165,7 @@ namespace AstralGuardians.Gameplay
                 _art.Impact(route[0] + Vector3.right * .5f, new Color(.50f, .84f, 1f), .65f);
             });
             _spawner.onBossSpawned = new UnityEvent<BossType>();
-            _spawner.onBossSpawned.AddListener(boss => _bossName = boss switch
-            {
-                BossType.Ironos => "아이어노스",
-                BossType.Vortex => "볼텍스",
-                _ => "글라키에스"
-            });
+            _spawner.onBossSpawned.AddListener(boss => _bossName = BossBloomBehaviour.DisplayName(boss));
 
             var starter = _stageIndex < 3 ? 0 : 3;
             PlaceTower(_starterPosition, _armory.IsEquipped(starter) ? starter : _equippedTowers[0]);
@@ -215,7 +212,12 @@ namespace AstralGuardians.Gameplay
         private void UpdateBackdrop()
         {
             string backdrop = _stageIndex >= 0 ? Campaign.Backdrop(_selectedStage) :
-                !_enteredCampaign ? "TitleScene" : _chapter == 0 ? "WorldIslands" : Campaign.Backdrop(_chapter * Campaign.StagesPerChapter);
+                !_enteredCampaign ? "TitleScene" : _chapter switch
+                {
+                    0 => "WorldIslands",
+                    2 => "DesertIslands",
+                    _ => Campaign.Backdrop(_chapter * Campaign.StagesPerChapter)
+                };
             if (_background == null) _background = _art.Place(backdrop, Vector3.zero, 1f, -40);
             else _background.sprite = _art.Sprite(backdrop);
         }
@@ -331,7 +333,7 @@ namespace AstralGuardians.Gameplay
                 else OpenDialog(ScreenDialog.Quit);
             }
             if (_stageIndex < 0 || _loading || _dialog != ScreenDialog.None) return;
-            if (_game.IsFinished || _game.IsPaused)
+            if (_game.IsFinished || _game.IsPaused || _spawner.WarningBoss != BossType.None)
             {
                 CancelPlacement();
                 return;

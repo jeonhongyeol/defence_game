@@ -70,7 +70,11 @@ namespace AstralGuardians.Gameplay
             else
             {
                 DrawBattle(hud);
-                if (!modal) DrawBattleIntro(hud);
+                if (!modal)
+                {
+                    if (_spawner.WarningBoss != BossType.None) DrawBossWarning(hud);
+                    else DrawBattleIntro(hud);
+                }
             }
             GUI.enabled = previousEnabled;
             if (modal) DrawDialog(hud);
@@ -100,6 +104,9 @@ namespace AstralGuardians.Gameplay
             {
                 _enteredCampaign = true;
                 UpdateBackdrop();
+                if (!_dailyOffered && _armory.CanClaimDaily)
+                    _worldPanel = WorldPanel.Daily;
+                _dailyOffered = true;
             }
             if (Button(new Rect(x, y + 154f, 270f, 42f), "종료", Ink))
                 OpenDialog(ScreenDialog.Quit);
@@ -241,7 +248,7 @@ namespace AstralGuardians.Gameplay
             Image(Inset(hero, 9f), heroIndex == 0 && _hero.currentLevel >= 3 ? "LeonaElite" : HeroArt[heroIndex], Color.white);
             Label(new Rect(8f, hero.yMax, 86f, 19f), $"{HeroNames[heroIndex]} Lv.{_hero.currentLevel}", _center, Cream);
 
-            bool active = _spawner.IsSpawning && !_game.IsPaused && BloomEntity.ActiveBlooms.Count > 0;
+            bool active = _spawner.IsSpawning && _spawner.WarningBoss == BossType.None && !_game.IsPaused && BloomEntity.ActiveBlooms.Count > 0;
             if (Skill(new Rect(97f, hud.Height - 83f, 52f, 52f), SkillOne[heroIndex], "FlameSkill", new Color(.90f, .36f, .10f),
                 _hero.Skill1Remaining, _hero.skill1Cooldown, active, 0))
                 _hero.ActivateSkill1();

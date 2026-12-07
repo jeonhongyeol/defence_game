@@ -21,6 +21,8 @@ namespace AstralGuardians.Gameplay
             public int summonCount;
             public int selectedHero;
             public bool starterClaimed;
+            public int lastDailyDay;
+            public int dailyClaims;
             public int activeMask = 15;
             public int[] ranks = { 1, 1, 1, 1 };
         }
@@ -31,12 +33,59 @@ namespace AstralGuardians.Gameplay
         internal int SummonCount => _record.summonCount;
         internal HeroId SelectedHero => (HeroId)_record.selectedHero;
         internal bool StarterClaimed => _record.starterClaimed;
+        internal bool CanClaimDaily => Today > _record.lastDailyDay;
+        internal int DailyClaimedThisCycle => _record.dailyClaims == DailyPrizes.Length && CanClaimDaily ? 0 : _record.dailyClaims;
+        private static int Today => (int)(DateTime.Today.Ticks / TimeSpan.TicksPerDay);
+
+        internal readonly struct DailyPrize
+        {
+            public readonly int Gold, Gems, Manuals;
+            public readonly string Image, Caption;
+
+            public DailyPrize(int gold, int gems, int manuals, string image, string caption)
+            {
+                Gold = gold;
+                Gems = gems;
+                Manuals = manuals;
+                Image = image;
+                Caption = caption;
+            }
+        }
+
+        private static readonly DailyPrize[] DailyPrizes =
+        {
+            new(100, 0, 0, "Coin", "골드 100"),
+            new(0, 5, 0, "Gem", "보석 5"),
+            new(0, 0, 1, "TrainingScroll", "교본 1장"),
+            new(300, 0, 0, "CoinPouch", "골드 300"),
+            new(0, 10, 0, "Gem", "보석 10"),
+            new(0, 0, 2, "TrainingScroll", "교본 2장"),
+            new(500, 20, 2, "DailyGrand", "골드 500 · 보석 20 · 교본 2장")
+        };
+
+        internal static DailyPrize PrizeFor(int index) => DailyPrizes[index];
+
+        internal bool ClaimDaily()
+        {
+            int day = Today;
+            if (day <= _record.lastDailyDay) return false;
+            int index = _record.dailyClaims % DailyPrizes.Length;
+            DailyPrize prize = DailyPrizes[index];
+            _record.goldAdjustment += prize.Gold;
+            _record.gemAdjustment += prize.Gems;
+            _record.manuals += prize.Manuals;
+            _record.dailyClaims = index + 1;
+            _record.lastDailyDay = day;
+            Save();
+            return true;
+        }
 
         internal ArmoryProfile()
         {
             _record = Load();
             if (_record.ranks == null || _record.ranks.Length != 4) _record.ranks = new[] { 1, 1, 1, 1 };
             _record.manuals = Mathf.Max(0, _record.manuals);
+            _record.dailyClaims = Mathf.Clamp(_record.dailyClaims, 0, DailyPrizes.Length);
             _record.summonCount = Mathf.Max(0, _record.summonCount);
             _record.activeMask &= 15;
             if (_record.activeMask == 0) _record.activeMask = 15;
