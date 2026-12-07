@@ -34,7 +34,7 @@ namespace AstralGuardians.Gameplay
 
                 ArmoryProfile.DailyPrize reward = ArmoryProfile.PrizeFor(day);
                 Label(new Rect(card.x, card.y + 5f, card.width, 24f),
-                    grand ? "7일차 특별 보상" : $"{day + 1}일차", _center, Gold);
+                    grand ? "7일 차 특별 보상" : $"{day + 1}일 차", _center, Gold);
                 Image(new Rect(card.x + 14f, card.y + 29f, card.width - 28f, grand ? 147f : 53f),
                     reward.Image, earned || available || grand ? Color.white : new Color(.74f, .76f, .82f));
                 Label(new Rect(card.x, card.yMax - (grand ? 62f : 37f), card.width, 22f),
@@ -62,13 +62,13 @@ namespace AstralGuardians.Gameplay
             var plate = new Rect(hud.Width * .5f - width * .5f, hud.Height * .5f - 89f, width, 178f);
             Image(Inset(plate, -39f), "Glow", new Color(1f, .24f, .036f, pulse), ScaleMode.StretchToFill);
             Image(plate, "BossWarning", Color.white, ScaleMode.StretchToFill);
-            Label(new Rect(plate.x, plate.y + 32f, plate.width, 47f), "보스 출현 경고", _title, Gold);
+            Label(new Rect(plate.x, plate.y + 32f, plate.width, 47f), "보스 출현", _title, Gold);
             Label(new Rect(plate.x, plate.y + 82f, plate.width, 33f), BossBloomBehaviour.DisplayName(boss), _center, Cream);
             var progress = new Rect(plate.center.x - 115f, plate.y + 127f, 230f, 6f);
             Fill(progress, Ink, 3f);
             progress.width *= Mathf.Clamp01(remaining / WaveSpawner.BossWarningDuration);
             Fill(progress, Gold, 3f);
-            Label(new Rect(plate.x, plate.y + 137f, plate.width, 22f), "코어에 도달하기 전에 격파하세요", _center, Cream);
+            Label(new Rect(plate.x, plate.y + 137f, plate.width, 22f), "보스가 코어에 닿기 전에 격파하세요.", _center, Cream);
         }
     }
 }

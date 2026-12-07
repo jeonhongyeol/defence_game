@@ -12,8 +12,8 @@ namespace AstralGuardians.Gameplay
         public readonly int Gold;
         public int MinimumCore { get; set; } = 1;
         public bool HasBoss => Waves[^1].groups.Exists(group => group.bossType != BossType.None);
-        public string Objective => HasBoss ? $"보스 격파 · {Waves.Count} 웨이브 방어" :
-            MinimumCore > 1 ? $"코어 {MinimumCore} 이상 · {Waves.Count} 웨이브 방어" : $"{Waves.Count} 웨이브 방어";
+        public string Objective => HasBoss ? $"보스 격파 · 웨이브 {Waves.Count}회 방어" :
+            MinimumCore > 1 ? $"코어 체력 {MinimumCore} 이상 유지 · 웨이브 {Waves.Count}회 방어" : $"웨이브 {Waves.Count}회 방어";
         public readonly List<WaveDefinition> Waves;
 
         public CampaignStage(string title, string briefing, string debrief, int lives, int gold,
@@ -34,8 +34,8 @@ namespace AstralGuardians.Gameplay
         public const int StagesPerChapter = 10;
         public static readonly string[] Chapters =
         {
-            "새벽의 전초선", "안개 늪지", "황금 오아시스", "빙하의 언덕", "잿불 분화구",
-            "산호의 심해", "자수정 동굴", "하늘 정원", "별빛 성소", "황혼의 성채"
+            "새벽의 전초선", "안개 낀 늪지", "황금 오아시스", "빙하의 언덕", "잿불 분화구",
+            "심해 산호초", "자수정 동굴", "하늘 정원", "별빛 성소", "황혼의 성채"
         };
         private static readonly string[] Backdrops =
         {
@@ -43,7 +43,7 @@ namespace AstralGuardians.Gameplay
         };
         private static readonly string[] Locations =
         {
-            "전령의 길", "바깥 방벽", "빛의 샘", "룬 교차로", "수호자의 다리",
+            "전령의 길", "외곽 방벽", "빛의 샘", "룬 교차로", "수호자의 다리",
             "침식 관문", "잃어버린 제단", "정찰 기지", "코어의 문", "마지막 파수꾼"
         };
 
@@ -54,7 +54,7 @@ namespace AstralGuardians.Gameplay
         private static readonly CampaignStage[] Prologue =
         {
             new("꺼져 가는 봉화",
-                "레오나가 쓰러진 전령에게서 마지막 봉화의 위치를 알아냈습니다. 코어를 지켜 피난 행렬에 길을 밝혀 주세요.",
+                "레오나가 쓰러진 전령에게서 마지막 봉화의 위치를 알아냈습니다. 코어를 지켜 피난민이 갈 길을 밝혀 주세요.",
                 "봉화가 켜졌습니다. 피난민은 살아남았고, 전령의 지도에서 광산으로 이어지는 보급로가 드러났습니다.",
                 35, 360,
                 Wave(100, Group(BloomType.Red, 15, .32f),
@@ -66,7 +66,7 @@ namespace AstralGuardians.Gameplay
                 Wave(150, Group(BloomType.Lead, 6, .42f), Group(BloomType.Yellow, 12, .16f),
                     Boss(BossType.Scout, 60))),
             new("광산의 경고",
-                "광산 기술자 볼트가 철갑 블룸을 발견했습니다. 화살에 강한 적을 포격으로 막고 보급 수레를 지켜 주세요.",
+                "광산 기술자 볼트가 철갑 침식체을 발견했습니다. 화살에 강한 적을 포격으로 막고 보급 수레를 지켜 주세요.",
                 "폭약과 식량을 확보했습니다. 기술자들은 광산 깊은 곳에서 철의 파수꾼이 깨어났다고 전했습니다.",
                 30, 270,
                 Wave(95, Group(BloomType.Blue, 8, .65f), Group(BloomType.Lead, 2, 1.2f)),
@@ -82,7 +82,7 @@ namespace AstralGuardians.Gameplay
                 Wave(130, Group(BloomType.Lead, 8, .64f), Group(BloomType.Yellow, 8, .44f)),
                 Wave(150, Group(BloomType.Lead, 4, .8f), Boss(BossType.Ironos, 52))),
             new("안개 속 신호",
-                "정찰병 실비아가 굽은 회랑에서 구조 신호를 보냈습니다. 은신 적을 노리는 마법사를 세워 정찰대를 구하세요.",
+                "정찰병 실비아가 굽은 회랑에서 구조 신호를 보냈습니다. 은신한 적을 감지하는 마법사 타워를 배치해 정찰대를 구하세요.",
                 "실비아가 돌아왔습니다. 회랑의 돌풍은 자연현상이 아니며, 폭풍 한가운데에서 누군가 길을 지우고 있습니다.",
                 32, 310,
                 Wave(95, Group(BloomType.Blue, 8, .62f, true)),
@@ -109,7 +109,7 @@ namespace AstralGuardians.Gameplay
                 Wave(140, Group(BloomType.Pink, 11, .34f, true), Group(BloomType.Lead, 9, .52f)),
                 Wave(160, Group(BloomType.Ceramic, 4, .7f), Boss(BossType.Vortex, 76))),
             new("닫힌 성소",
-                "아르카나가 성소 문을 해독하는 동안 분열하는 블룸을 막아야 합니다. 포격과 빙결을 함께 준비하세요.",
+                "아르카나가 성소 문을 해독하는 동안 분열하는 침식체을 막아야 합니다. 포격과 빙결을 함께 준비하세요.",
                 "문이 열렸습니다. 아르카나는 봉인 장치가 코어의 힘을 훔쳐 글라키에스에게 보내고 있음을 알아냈습니다.",
                 36, 340,
                 Wave(110, Group(BloomType.Ceramic, 6, .72f)),
@@ -119,7 +119,7 @@ namespace AstralGuardians.Gameplay
                 Wave(150, Group(BloomType.Ceramic, 9, .53f), Group(BloomType.Pink, 12, .30f)),
                 Wave(165, Group(BloomType.Ceramic, 6, .57f, true), Group(BloomType.Ceramic, 9, .51f))),
             new("별빛의 봉인",
-                "세 개의 봉인이 흔들리고 있습니다. 철갑과 은신 적이 번갈아 오니 한 종류의 타워에 의존하지 마세요.",
+                "세 개의 봉인이 흔들리고 있습니다. 철갑을 두른 적과 은신한 적이 번갈아 나오니 한 종류의 타워에 의존하지 마세요.",
                 "봉인을 되찾았지만 마지막 문 너머가 얼어붙었습니다. 글라키에스가 훔친 별빛을 품은 채 코어로 향합니다.",
                 38, 350,
                 Wave(115, Group(BloomType.Lead, 10, .50f), Group(BloomType.Green, 11, .36f, true)),
@@ -129,7 +129,7 @@ namespace AstralGuardians.Gameplay
                 Wave(155, Group(BloomType.Lead, 11, .48f), Group(BloomType.Ceramic, 10, .48f)),
                 Wave(170, Group(BloomType.Pink, 14, .27f, true), Group(BloomType.Ceramic, 12, .45f))),
             new("마지막 새벽",
-                "글라키에스는 체력이 줄면 가까운 타워를 얼리고, 시간이 지나면 분열체를 부릅니다. 방어를 여러 위치에 나누세요.",
+                "글라키에스는 체력이 줄면 가까운 타워를 얼리고, 시간이 지나면 분열체를 부릅니다. 방어 타워를 여러 곳에 나눠 배치하세요.",
                 "글라키에스가 쓰러지고 빼앗긴 별빛이 돌아왔습니다. 레오나와 수호대는 피난민과 함께 새벽의 봉화를 다시 올립니다.",
                 40, 360,
                 Wave(120, Group(BloomType.Ceramic, 8, .56f), Group(BloomType.Yellow, 12, .34f, true)),
@@ -171,12 +171,12 @@ namespace AstralGuardians.Gameplay
                 }
 
                 string name = $"{Chapters[region]} · {Locations[mission]}";
-                string briefing = bossStage ? $"{BossBloomBehaviour.DisplayName(bossType)}가 코어에 닿기 전에 격파하세요."
-                    : holdCore ? "코어의 방어선을 지켜야 다음 작전이 열립니다. 목표 체력을 유지하세요."
-                    : "침식체가 새 경로로 접근합니다. 길의 굽이가 잘 보이는 곳에 수호자를 배치하세요.";
+                string briefing = bossStage ? $"보스 격파 · {BossBloomBehaviour.DisplayName(bossType)}의 코어 접근을 막으세요."
+                    : holdCore ? "코어 체력을 목표치 이상으로 유지하면 다음 스테이지가 열립니다."
+                    : "침식체가 새 경로로 접근합니다. 굽은 길을 두루 공격할 수 있는 곳에 타워를 배치하세요.";
                 string debrief = index == stages.Length - 1 ? "황혼의 성채를 탈환했습니다. 백 번째 전투의 별빛이 모든 전장을 밝힙니다."
                     : bossStage ? "파수꾼을 격파했습니다. 다음 지역으로 향하는 길이 열렸습니다."
-                    : "방어 임무를 완료했습니다. 다음 작전이 열렸습니다.";
+                    : "방어 임무를 완료했습니다. 다음 스테이지가 열렸습니다.";
                 stages[index] = new CampaignStage(name, briefing, debrief, lives, 310 + region * 19, waves)
                 {
                     MinimumCore = holdCore ? Mathf.CeilToInt(lives * .55f) : 1

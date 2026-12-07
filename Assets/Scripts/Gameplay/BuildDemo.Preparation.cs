@@ -32,7 +32,7 @@ namespace AstralGuardians.Gameplay
             Label(new Rect(left.x + 14f, left.y + 195f, 287f, 30f), stage.Objective, _center, Cream);
             DrawStars(new Rect(left.center.x - 45f, left.y + 225f, 90f, 27f), Campaign.Stars(_selectedStage));
 
-            Label(new Rect(right.x + 9f, right.y + 9f, 295f, 23f), "출전 영웅과 수호자", _center, Gold);
+            Label(new Rect(right.x + 9f, right.y + 9f, 295f, 23f), "출전 영웅과 타워", _center, Gold);
             Image(new Rect(right.x + 11f, right.y + 39f, 58f, 65f), CurrentHeroArt(), Color.white);
             int slot = 0;
             for (int i = 0; i < TowerTypes.Length; i++)
@@ -72,12 +72,12 @@ namespace AstralGuardians.Gameplay
             if (WorldButton(new Rect(body.x + 8f, body.y + 274f, 151f, 42f), "스테이지 정보"))
                 _worldPanel = WorldPanel.Stage;
             if (WorldButton(new Rect(body.xMax - 258f, body.y + 274f, 251f, 42f),
-                cost == 0 ? "전투 시작" : $"전투 시작 · 골드 {cost}", true))
+                cost == 0 ? "전투 시작" : $"전투 시작 · {cost}골드", true))
             {
                 if (_selectedStage > Campaign.LastUnlocked) return;
                 if (!_armory.BuyBoosters(cost))
                 {
-                    _armoryMessage = "부스터에 필요한 작전실 골드가 부족합니다.";
+                    _armoryMessage = "부스터를 구매할 골드가 부족합니다.";
                     return;
                 }
                 _requestedBoosters = _plannedBoosters;

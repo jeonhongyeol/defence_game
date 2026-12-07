@@ -124,7 +124,7 @@ namespace AstralGuardians.Gameplay
             {
                 var banner = new Rect(hud.Width * .5f - 92f, hud.Height * .18f, 184f, 31f);
                 Panel(banner, Ink, Rim);
-                Label(banner, $"웨이브 {_game.CurrentWave} 개시", _center, Cream);
+                Label(banner, $"웨이브 {_game.CurrentWave} 시작", _center, Cream);
             }
         }
 
@@ -136,7 +136,7 @@ namespace AstralGuardians.Gameplay
             string heading = _dialog switch
             {
                 ScreenDialog.Restart => "스테이지 재시작",
-                ScreenDialog.ExitBattle => "작전실로 돌아가기",
+                ScreenDialog.ExitBattle => "메인으로 돌아가기",
                 ScreenDialog.Quit => "게임 종료",
                 _ => "일시정지"
             };
@@ -147,20 +147,20 @@ namespace AstralGuardians.Gameplay
                     SaveSettings(!_armory.Music, _armory.Effects, _armory.Notices, _armory.LowEffects);
                 if (WorldButton(new Rect(box.x + 128f, box.y + 151f, 110f, 35f), _armory.Effects ? "효과음 켜짐" : "효과음 꺼짐"))
                     SaveSettings(_armory.Music, !_armory.Effects, _armory.Notices, _armory.LowEffects);
-                if (WorldButton(new Rect(box.x + 243f, box.y + 151f, 110f, 35f), _armory.AutoWave ? "자동 켜짐" : "자동 꺼짐"))
+                if (WorldButton(new Rect(box.x + 243f, box.y + 151f, 110f, 35f), _armory.AutoWave ? "자동 진행 켜짐" : "자동 진행 꺼짐"))
                     _armory.ToggleAutoWave();
                 if (Button(new Rect(box.x + 16f, box.y + 53f, box.width - 32f, 37f), "계속하기", Green))
                     CloseDialog();
                 if (Button(new Rect(box.x + 16f, box.y + 104f, 160f, 40f), "재시작", Ink))
                     OpenDialog(ScreenDialog.Restart);
-                if (Button(new Rect(box.x + 190f, box.y + 104f, 162f, 40f), "작전실", Ink))
+                if (Button(new Rect(box.x + 190f, box.y + 104f, 162f, 40f), "메인", Ink))
                     OpenDialog(ScreenDialog.ExitBattle);
                 return;
             }
 
             Label(new Rect(box.x + 16f, box.y + 55f, box.width - 32f, 48f),
-                _dialog == ScreenDialog.Quit ? "게임을 종료할까요? 클리어 기록은 저장됩니다."
-                    : "현재 전투 진행은 초기화됩니다. 클리어 기록은 저장됩니다.", _body, Cream);
+                _dialog == ScreenDialog.Quit ? "게임을 종료할까요? 완료 기록은 저장됩니다."
+                    : "현재 전투 진행 상황만 초기화됩니다.", _body, Cream);
             if (Button(new Rect(box.x + 16f, box.y + 117f, 160f, 42f), "취소", Green))
             {
                 CloseDialog();
@@ -207,16 +207,16 @@ namespace AstralGuardians.Gameplay
 
             if (WorldButton(new Rect(hud.Width - 238f, hud.Height - 49f, 133f, 36f),
                 _spawner.IsSpawning ? "전투 중" : _openingCountdown > 0f
-                    ? $"시작 {Mathf.CeilToInt(_openingCountdown)}초" : "웨이브 시작", true, !_spawner.IsSpawning && !_game.IsPaused))
+                    ? $"{Mathf.CeilToInt(_openingCountdown)}초 후 시작" : "웨이브 시작", true, !_spawner.IsSpawning && !_game.IsPaused))
                 _spawner.StartNextWave();
-            if (Button(new Rect(hud.Width - 98f, hud.Height - 49f, 85f, 36f), "작전실", Ink))
+            if (Button(new Rect(hud.Width - 98f, hud.Height - 49f, 85f, 36f), "메인", Ink))
                 OpenDialog(ScreenDialog.ExitBattle);
 
             if (Time.unscaledTime < _noticeUntil || _dragTower >= 0)
             {
                 var notice = new Rect(center - 137f, hud.Height - 45f, 274f, 32f);
                 Panel(notice, Ink, Rim);
-                Label(notice, Time.unscaledTime < _noticeUntil ? _notice : "잔디에 놓아 수호자 배치", _center, Cream);
+                Label(notice, Time.unscaledTime < _noticeUntil ? _notice : "길 옆 잔디에 타워를 놓으세요.", _center, Cream);
             }
         }
 
@@ -227,7 +227,7 @@ namespace AstralGuardians.Gameplay
             Panel(dock, new Color(.98f, .81f, .55f), wood);
             Fill(new Rect(dock.x - 4f, dock.y, dock.width + 8f, 9f), wood, 5f);
             Fill(new Rect(dock.x - 4f, dock.yMax - 9f, dock.width + 8f, 9f), wood, 5f);
-            Label(new Rect(dock.x, dock.y + 9f, dock.width, 24f), "수호자", _center, Ink);
+            Label(new Rect(dock.x, dock.y + 9f, dock.width, 24f), "타워", _center, Ink);
 
             for (int slot = 0; slot < _equippedTowers.Length; slot++)
             {
@@ -360,7 +360,7 @@ namespace AstralGuardians.Gameplay
             WorldFrame(frame);
             var header = new Rect(frame.x + 50f, frame.y + 7f, 376f, 47f);
             Image(header, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
-            Label(header, !cleared ? "임무 실패" : next ? "스테이지 클리어" : "캠페인 완료", _title, Gold);
+            Label(header, !cleared ? "임무 실패" : next ? "스테이지 완료" : "캠페인 완료", _title, Gold);
             if (cleared)
             {
                 DrawStars(new Rect(frame.center.x - 97f, frame.y + 65f, 194f, 55f), _starsEarned);
@@ -373,7 +373,7 @@ namespace AstralGuardians.Gameplay
             else
             {
                 string[] icons = { "ArcherElite", "ForgeSword", "FrostShot" };
-                string[] tips = { "타워를 강화해 화력을 높이세요.", "대장간에서 영웅 무기를 강화하세요.", "빙결 폭탄으로 위험한 무리를 멈추세요." };
+                string[] tips = { "타워를 강화해 화력을 높이세요.", "대장간에서 영웅 무기를 강화하세요.", "빙결 폭탄으로 적의 이동을 멈추세요." };
                 for (int i = 0; i < tips.Length; i++)
                 {
                     float y = frame.y + 79f + i * 66f;
@@ -381,7 +381,7 @@ namespace AstralGuardians.Gameplay
                     Label(new Rect(frame.x + 97f, y + 11f, 353f, 41f), tips[i], _body, Cream);
                 }
             }
-            if (WorldButton(new Rect(frame.x + 15f, frame.yMax - 49f, 122f, 39f), "작전실"))
+            if (WorldButton(new Rect(frame.x + 15f, frame.yMax - 49f, 122f, 39f), "메인"))
                 OpenStage(-1);
             if (WorldButton(new Rect(frame.x + 143f, frame.yMax - 49f, 135f, 39f), "다시 도전", !cleared))
                 OpenStage(_stageIndex);

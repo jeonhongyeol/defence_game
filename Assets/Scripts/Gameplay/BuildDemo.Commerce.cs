@@ -42,13 +42,13 @@ namespace AstralGuardians.Gameplay
             new Supply[]
             {
                 new("작은 별빛", "Gem", "보석 12개", goldCost: 600, gems: 12),
-                new("별빛 한 줌", "GemHeap", "보석 22개", goldCost: 980, gems: 22),
+                new("작은 보석 주머니", "GemHeap", "보석 22개", goldCost: 980, gems: 22),
                 new("별빛 보관함", "RoyalChest", "보석 42개", goldCost: 1800, gems: 42)
             },
             new Supply[]
             {
                 new("동전 주머니", "CoinPouch", "골드 200", gemCost: 8, gold: 200),
-                new("무역 보급금", "GoldHeap", "골드 490", gemCost: 18, gold: 490),
+                new("교역 보급금", "GoldHeap", "골드 490", gemCost: 18, gold: 490),
                 new("왕실 금고", "DailyGrand", "골드 875", gemCost: 30, gold: 875)
             },
             new Supply[]
@@ -205,7 +205,7 @@ namespace AstralGuardians.Gameplay
             for (int i = 1; i < HeroNames.Length; i++)
                 RewardCard(new Rect(frame.x + 50f + 162f * (i - 1), frame.y + 84f, 144f, 114f), HeroArt[i], HeroNames[i]);
             Label(new Rect(frame.x + 38f, frame.y + 204f, 590f, 44f),
-                "세 영웅은 표시된 순서로 한 번씩 해금됩니다. 이후 소환마다 강화 교본 1장을 받습니다.", _body, Cream);
+                "세 영웅을 표시된 순서대로 얻습니다. 모두 얻은 뒤에는 소환할 때마다 강화 교본 1장을 받습니다.", _body, Cream);
             if (WorldButton(new Rect(frame.center.x - 102f, frame.y + 252f, 204f, 39f), "제단으로"))
                 _summonPage = SummonPage.Altar;
         }
@@ -223,7 +223,7 @@ namespace AstralGuardians.Gameplay
                 Label(new Rect(card.x, card.y + 144f, card.width, 23f), HeroNames[i], _center, Cream);
                 Label(new Rect(card.x, card.y + 171f, card.width, 22f), HeroTraits[i], _center, Rim);
                 Label(new Rect(card.x, card.y + 193f, card.width, 20f),
-                    active ? "출전 중" : unlocked ? "출전 선택" : "잠김", _center, Gold);
+                    active ? "출전 중" : unlocked ? "출전하기" : "잠김", _center, Gold);
                 if (Hit(card, unlocked)) _armory.SetHero(i);
             }
             if (WorldButton(new Rect(frame.center.x - 105f, frame.y + 251f, 210f, 43f),

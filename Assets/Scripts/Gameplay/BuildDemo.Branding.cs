@@ -33,7 +33,7 @@ namespace AstralGuardians.Gameplay
             var title = new Rect(center - 204f, hud.Height * .16f, 408f, 66f);
             Image(title, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
             Label(title, "Astral Guardians", _title, Gold);
-            if (!_capturePending && WorldButton(new Rect(hud.Width - 93f, 13f, 78f, 33f), "캡처"))
+            if (!_capturePending && WorldButton(new Rect(hud.Width - 93f, 13f, 78f, 33f), "화면 캡처"))
                 RequestCapture();
             DrawCaptureNotice(hud);
             GUI.matrix = previous;
@@ -81,7 +81,7 @@ namespace AstralGuardians.Gameplay
             if (version.GetStatic<int>("SDK_INT") >= 29)
             {
                 SaveToAndroidGallery(file, png);
-                return "갤러리 · Astral Guardians에 저장했습니다.";
+                return "갤러리의 Astral Guardians 앨범에 저장했습니다.";
             }
 #endif
             string directory = Path.Combine(Application.persistentDataPath, "Screenshots");

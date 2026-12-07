@@ -5,8 +5,8 @@ namespace AstralGuardians.Gameplay
     public sealed partial class BuildDemo
     {
         private static readonly string[] EliteTowers = { "ArcherElite", "CannonElite", "IceElite", "WizardElite" };
-        private static readonly string[] TowerTraits = { "관통 화살", "범위 포격", "빙결 둔화", "은신 탐지" };
-        private static readonly string[] HeroTraits = { "화염 공격과 타워 격려", "장거리 저격과 화살비", "충격파와 전투 골드 지원", "범위 둔화와 정지장" };
+        private static readonly string[] TowerTraits = { "관통 화살", "범위 포격", "빙결로 이동 속도 감소", "은신 탐지" };
+        private static readonly string[] HeroTraits = { "화염 공격과 타워 공격 속도 강화", "장거리 저격과 화살비", "충격파와 전투 골드 지원", "범위 둔화와 적 이동 정지" };
         private int _armoryTower;
         private string _armoryMessage;
 
@@ -31,7 +31,7 @@ namespace AstralGuardians.Gameplay
             string title = _worldPanel switch
             {
                 WorldPanel.Towers => "타워 편성",
-                WorldPanel.Shop => "보급 상점",
+                WorldPanel.Shop => "상점",
                 WorldPanel.Summon => "별빛 소환",
                 _ => "침식체 도감"
             };
@@ -87,7 +87,7 @@ namespace AstralGuardians.Gameplay
                 Label(new Rect(card.x, card.y + 4f, card.width, 27f), TowerNames[i], _center, Cream);
                 Label(new Rect(card.x, card.yMax - 43f, card.width, 23f), $"Lv.{_armory.Rank(i)}", _center, Gold);
                 Label(new Rect(card.x, card.yMax - 22f, card.width, 17f),
-                    _armory.IsEquipped(i) ? "편성 중" : "대기", _center, Cream);
+                    _armory.IsEquipped(i) ? "편성됨" : "대기", _center, Cream);
                 if (Hit(card, true))
                 {
                     _armoryTower = i;
@@ -105,7 +105,7 @@ namespace AstralGuardians.Gameplay
                 $"피해 {TowerDamage(selected)}  ·  사거리 {EffectiveRange(selected):0.00}", _center, Cream);
             Label(new Rect(preview.x + 13f, preview.y + 204f, 235f, 22f), TowerTraits[selected], _center, Cream);
             bool max = _armory.Rank(selected) == ArmoryProfile.MaxTowerRank;
-            string upgrade = max ? "최대 레벨" : _armory.Manuals > 0 ? "교본 1 강화" : $"강화 {_armory.UpgradeCost(selected)}";
+            string upgrade = max ? "최대 레벨" : _armory.Manuals > 0 ? "교본 1장으로 강화" : $"강화 · {_armory.UpgradeCost(selected)}골드";
             if (WorldButton(new Rect(preview.x + 12f, preview.y + 238f, 119f, 39f), upgrade, true, !max))
                 _armoryMessage = _armory.Upgrade(selected) ? "타워를 강화했습니다." : "골드가 부족합니다.";
             if (WorldButton(new Rect(preview.x + 136f, preview.y + 238f, 112f, 39f),

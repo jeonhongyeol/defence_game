@@ -21,9 +21,9 @@ namespace AstralGuardians.Gameplay
             RewardCard(new Rect(body.x+195f, body.y+176f, 120f, 85f), "RuneLight", ArmoryProfile.PatrolShards(minutes).ToString());
             RewardCard(new Rect(body.x+329f, body.y+176f, 120f, 85f), "Gem", ArmoryProfile.PatrolGems(minutes).ToString());
             RewardCard(new Rect(body.x+463f, body.y+176f, 120f, 85f), "RoyalChest", ArmoryProfile.PatrolChests(minutes).ToString());
-            if (WorldButton(new Rect(body.x + 73f, body.y + 268f, 240f, 43f), "빠른 순찰 · 보석 3", enabled: _armory.CanQuickPatrol))
+            if (WorldButton(new Rect(body.x + 73f, body.y + 268f, 240f, 43f), "빠른 순찰 · 보석 3개", enabled: _armory.CanQuickPatrol))
                 if (_armory.ClaimPatrol(true)) _armoryMessage = "1시간 순찰 보상을 받았습니다.";
-            if (WorldButton(new Rect(body.x + 329f, body.y + 268f, 240f, 43f), "순찰 보상 수령", true, minutes > 0))
+            if (WorldButton(new Rect(body.x + 329f, body.y + 268f, 240f, 43f), "순찰 보상 받기", true, minutes > 0))
                 if (_armory.ClaimPatrol(false)) _armoryMessage = "누적 순찰 보상을 받았습니다.";
         }
 
@@ -44,7 +44,7 @@ namespace AstralGuardians.Gameplay
 
             var inventory = new Rect(body.x + 331f, body.y, 310f, 306f);
             WorldFrame(inventory);
-            Label(new Rect(inventory.x + 10f, inventory.y + 10f, 290f, 28f), $"룬 인벤토리 · 조각 {_armory.Shards}", _center, Gold);
+            Label(new Rect(inventory.x + 10f, inventory.y + 10f, 290f, 28f), $"보유 룬 · 룬 조각 {_armory.Shards}개", _center, Gold);
             for (int i = 0; i < Runes.Length; i++)
             {
                 var card = new Rect(inventory.x + 16f + i % 3 * 94f, inventory.y + 49f + i / 3 * 63f, 87f, 58f);
@@ -55,8 +55,8 @@ namespace AstralGuardians.Gameplay
             }
             Label(new Rect(inventory.x + 16f, inventory.y + 182f, 278f, 25f), $"{RuneNames[_rune]} · {RuneEffects[_rune]}", _center, Cream);
             Label(new Rect(inventory.x + 12f, inventory.y + 209f, 286f, 24f),
-                _armory.RuneSetBonus > 0 ? "세트 활성 · 영웅 피해 +1" : "6속성 세트 · 영웅 피해 +1", _center, Gold);
-            if (WorldButton(new Rect(inventory.x + 14f, inventory.y + 244f, 143f, 42f), "조각 4 · 합성", true,
+                _armory.RuneSetBonus > 0 ? "세트 효과 적용 중 · 영웅 피해 +1" : "6가지 속성 장착 시 영웅 피해 +1", _center, Gold);
+            if (WorldButton(new Rect(inventory.x + 14f, inventory.y + 244f, 143f, 42f), "룬 조각 4개로 합성", true,
                 _armory.RuneRank(_rune) < 3 && _armory.Shards >= ArmoryProfile.RuneCost))
                 _armory.FuseRune(_rune);
             if (WorldButton(new Rect(inventory.x + 161f, inventory.y + 244f, 135f, 42f),
@@ -112,14 +112,14 @@ namespace AstralGuardians.Gameplay
             }
             bool have = _armory.SkinUnlocked(_skin);
             bool equipped = _armory.Skin == _skin;
-            string label = equipped ? "착용 중" : have ? "레오나에게 착용" : $"{_skin * 5}판 클리어 해금";
+            string label = equipped ? "적용 중" : have ? "스킨 적용" : $"스테이지 {_skin * 5}개 완료 시 잠금 해제";
             if (WorldButton(new Rect(body.center.x - 118f, body.y + 256f, 236f, 45f), label, true, have && !equipped))
                 _armory.EquipSkin(_skin);
         }
 
         private void DrawAchievements(Rect body)
         {
-            string[] names = { "침식체 300마리 처치", "첫 지역 전부 별 3개", "타워 10회 강화", "100개 스테이지 완료" };
+            string[] names = { "침식체 300마리 처치", "첫 지역의 모든 스테이지에서 별 3개 획득", "타워 10회 강화", "모든 스테이지 완료" };
             for (int i = 0; i < names.Length; i++)
             {
                 int current = _armory.AchievementCount(i);
@@ -131,7 +131,7 @@ namespace AstralGuardians.Gameplay
                 Progress(new Rect(row.x + 75f, row.y + 34f, 297f, 24f), current, goal);
                 Label(new Rect(row.x + 379f, row.y + 15f, 100f, 37f), $"보석 {20 + i * 10}", _center, Gold);
                 if (WorldButton(new Rect(row.xMax - 133f, row.y + 13f, 118f, 41f),
-                    _armory.AchievementClaimed(i) ? "수령 완료" : "수령", true,
+                    _armory.AchievementClaimed(i) ? "수령 완료" : "보상 받기", true,
                     current >= goal && !_armory.AchievementClaimed(i)))
                     _armory.ClaimAchievement(i);
             }
@@ -144,7 +144,7 @@ namespace AstralGuardians.Gameplay
             RewardCard(new Rect(body.xMax - 199f, body.y + 23f, 163f, 190f), "ForgeSword",
                 $"강화 후 +{Mathf.Min(5, _armory.Weapon + 1)}");
             Label(new Rect(body.x, body.y + 215f, body.width, 29f),
-                $"영웅 기본 피해 증가 · 골드 {_armory.ForgeGold} · 조각 {_armory.ForgeShards}", _center, Gold);
+                $"영웅 기본 피해 증가 · 골드 {_armory.ForgeGold} · 룬 조각 {_armory.ForgeShards}개", _center, Gold);
             bool max = _armory.Weapon == 5;
             if (WorldButton(new Rect(body.center.x - 103f, body.y + 255f, 206f, 45f),
                 max ? "최대 강화" : "무기 강화", true, !max))
@@ -153,7 +153,7 @@ namespace AstralGuardians.Gameplay
 
         private void DrawTech(Rect body)
         {
-            string[] names = { "궁수 사거리", "포수 폭발 범위", "빙결 지속 시간", "웨이브 추가 골드" };
+            string[] names = { "궁수 사거리", "포격 범위", "빙결 지속 시간", "웨이브 완료 보너스" };
             string[] art = { "Archer", "ShellShot", "FrostShot", "CoinPouch" };
             Vector2 previous = default;
             for (int i = 0; i < names.Length; i++)
@@ -172,7 +172,7 @@ namespace AstralGuardians.Gameplay
                 $"{names[_tech]} · Lv.{rank}/5", _center, Gold);
             bool available = rank < 5 && _armory.ResearchUnlocked(_tech);
             if (WorldButton(new Rect(body.center.x - 109f, body.y + 261f, 218f, 43f),
-                rank == 5 ? "연구 완료" : available ? $"연구 · 골드 {_armory.ResearchCost(_tech)}" : "이전 연구 필요", true, available))
+                rank == 5 ? "연구 완료" : available ? $"연구 · 골드 {_armory.ResearchCost(_tech)}" : "이전 단계 연구 필요", true, available))
                 _armoryMessage = _armory.Research(_tech) ? "연구가 완료되었습니다." : "골드가 부족합니다.";
         }
     }

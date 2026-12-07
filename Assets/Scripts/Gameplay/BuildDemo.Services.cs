@@ -24,7 +24,7 @@ namespace AstralGuardians.Gameplay
         private static readonly string[] Runes = { "RuneFire", "RuneIce", "RuneWind", "RuneEarth", "RuneVoid", "RuneLight" };
         private static readonly string[] RuneNames = { "불꽃", "얼음", "바람", "대지", "심연", "빛" };
         private static readonly string[] RuneEffects = { "타워 피해 +1", "타워 사거리 +0.18", "공격 간격 -4%",
-            "시작 골드 +25", "영웅 피해 +1", "시작 코어 +2" };
+            "시작 골드 +25", "영웅 피해 +1", "시작 코어 체력 +2" };
         private static readonly string[] BoosterNames = { "추가 골드", "빙결 폭탄", "운석" };
         private static readonly string[] BoosterArt = { "CoinPouch", "FrostShot", "Meteor" };
         private static readonly int[] BoosterCost = { 90, 120, 150 };
@@ -32,6 +32,9 @@ namespace AstralGuardians.Gameplay
         private bool _chestReveal;
         private float _openedAt;
         private string _nicknameDraft;
+        private string _nicknameMessage;
+        private TouchScreenKeyboard _nicknameKeyboard;
+        private bool _focusNickname;
 
         private string CurrentHeroArt() => _armory.SelectedHero == HeroId.Leona
             ? Skins[_armory.Skin] : HeroArt[(int)_armory.SelectedHero];
@@ -41,20 +44,22 @@ namespace AstralGuardians.Gameplay
             var frame = new Rect(hud.Width * .5f - 345f, hud.Height * .5f - 203f, 690f, 406f);
             WorldFrame(frame);
             int tab = System.Array.IndexOf(ServiceTabs, _worldPanel);
-            string title = _worldPanel == WorldPanel.Prep ? $"스테이지 {_selectedStage + 1} 준비" :
-                _worldPanel == WorldPanel.Leaderboard ? "명예의 전당" : tab >= 0 ? ServiceNames[tab] : "작전 본부";
+            string title = _worldPanel == WorldPanel.Prep ? $"스테이지 {_selectedStage + 1} 전투 준비" :
+                _worldPanel == WorldPanel.Leaderboard ? "명예의 전당" : tab >= 0 ? ServiceNames[tab] : "메뉴";
             var header = new Rect(frame.x + 106f, frame.y + 8f, 284f, 44f);
             Image(header, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
             Label(Inset(header, 10f), title, _title, Gold);
             DrawWallet(frame.xMax - 242f, frame.y + 14f);
             if (WorldButton(new Rect(frame.x + 19f, frame.y + 14f, 75f, 36f), "뒤로"))
             {
+                if (_worldPanel == WorldPanel.Profile) EndNicknameEdit();
                 _worldPanel = _worldPanel is WorldPanel.Services or WorldPanel.Missions or WorldPanel.Prep
                     ? WorldPanel.None : WorldPanel.Services;
                 return;
             }
             if (WorldButton(new Rect(frame.xMax - 47f, frame.y + 14f, 31f, 34f), "X"))
             {
+                if (_worldPanel == WorldPanel.Profile) EndNicknameEdit();
                 _worldPanel = WorldPanel.None;
                 return;
             }
@@ -94,7 +99,6 @@ namespace AstralGuardians.Gameplay
                 if (!Hit(card, true)) continue;
                 _worldPanel = ServiceTabs[i];
                 _armoryMessage = null;
-                _nicknameDraft = null;
                 _chestReveal = false;
             }
         }
@@ -110,10 +114,10 @@ namespace AstralGuardians.Gameplay
 
         private void DrawQuests(Rect body)
         {
-            string[] titles = { "침식체 30마리 처치", "타워 3회 강화", "스테이지 2회 승리" };
+            string[] titles = { "침식체 30마리 처치", "타워 3회 강화", "스테이지 2회 완료" };
             string[] art = { "CrossedSwords", "UpgradeCoin", "StageMedal" };
             Progress(new Rect(body.x + 40f, body.y + 1f, 447f, 31f), _armory.QuestScore, 100);
-            if (WorldButton(new Rect(body.x + 499f, body.y, 139f, 34f), "상자 수령", true,
+            if (WorldButton(new Rect(body.x + 499f, body.y, 139f, 34f), "상자 받기", true,
                 _armory.QuestScore == 100 && !_armory.QuestClaimed(3)) && _armory.ClaimQuestChest())
                 _worldPanel = WorldPanel.Treasure;
             for (int i = 0; i < titles.Length; i++)
@@ -127,8 +131,8 @@ namespace AstralGuardians.Gameplay
                 var button = new Rect(row.xMax - 129f, row.y + 19f, 117f, 40f);
                 bool claimed = _armory.QuestClaimed(i);
                 bool ready = count >= ArmoryProfile.QuestTargets[i];
-                Label(new Rect(row.x + 389f, row.y + 15f, 91f, 47f), $"골드 {60 + i * 20}\n룬 조각 1", _body, Ink);
-                if (WorldButton(button, claimed ? "수령 완료" : ready ? "수령" : "이동", ready, !claimed))
+                Label(new Rect(row.x + 389f, row.y + 15f, 91f, 47f), $"{60 + i * 20}골드\n룬 조각 1개", _body, Ink);
+                if (WorldButton(button, claimed ? "수령 완료" : ready ? "보상 받기" : "이동", ready, !claimed))
                 {
                     if (ready) _armory.ClaimQuest(i);
                     else _worldPanel = i == 1 ? WorldPanel.Towers : WorldPanel.None;
@@ -138,7 +142,7 @@ namespace AstralGuardians.Gameplay
 
         private void DrawMail(Rect body)
         {
-            string[] titles = { "수호대 환영 선물", "열 번째 전투 보상", "백 번째 전투 보상" };
+            string[] titles = { "수호대 환영 선물", "스테이지 10개 완료 보상", "스테이지 100개 완료 보상" };
             for (int i = 0; i < titles.Length; i++)
             {
                 var row = new Rect(body.x + 8f, body.y + i * 97f, 251f, 88f);
@@ -153,13 +157,13 @@ namespace AstralGuardians.Gameplay
             Panel(letter, new Color(.76f, .56f, .32f), Gold);
             Label(new Rect(letter.x + 13f, letter.y + 9f, 340f, 38f), titles[_mail], _center, Ink);
             string message = _mail == 0 ? "별빛 수호대에 오신 것을 환영합니다." :
-                _mail == 1 ? "열 개 스테이지를 방어한 수호대에 보냅니다." : "백 개 스테이지를 완료한 수호대에 보냅니다.";
+                _mail == 1 ? "스테이지 10개를 완료했습니다. 첨부된 보상을 받아 가세요." : "모든 스테이지를 완료했습니다. 축하 선물을 받아 가세요.";
             Label(new Rect(letter.x + 19f, letter.y + 55f, 330f, 53f), message, _body, Ink);
             RewardCard(new Rect(letter.x + 28f, letter.y + 110f, 91f, 91f), "Coin", ArmoryProfile.MailGold(_mail).ToString());
             RewardCard(new Rect(letter.x + 136f, letter.y + 110f, 91f, 91f), "Gem", ArmoryProfile.MailGems(_mail).ToString());
             if (_mail == 2) RewardCard(new Rect(letter.x + 243f, letter.y + 110f, 91f, 91f), "RoyalChest", "2");
             if (WorldButton(new Rect(letter.x + 89f, letter.yMax - 62f, 188f, 46f),
-                _armory.MailClaimed(_mail) ? "수령 완료" : "첨부 보상 받기", true,
+                _armory.MailClaimed(_mail) ? "수령 완료" : "첨부된 보상 받기", true,
                 _armory.MailAvailable(_mail) && !_armory.MailClaimed(_mail))) _armory.ClaimMail(_mail);
         }
 
@@ -170,24 +174,105 @@ namespace AstralGuardians.Gameplay
             Panel(left, Ink, Gold);
             Panel(right, Ink, Gold);
             Image(new Rect(left.x + 8f, left.y + 3f, 103f, 108f), CurrentHeroArt(), Color.white);
-            _nicknameDraft ??= _armory.Nickname;
-            var input = new GUIStyle(GUI.skin.textField) { font = _font, fontSize = 15 };
-            _nicknameDraft = GUI.TextField(new Rect(left.x + 112f, left.y + 28f, 179f, 30f), _nicknameDraft, 18, input);
-            if (WorldButton(new Rect(left.x + 123f, left.y + 64f, 160f, 30f), "이름 저장"))
-                SaveSettings(_armory.Music, _armory.Effects, _armory.Notices, _armory.LowEffects);
-            ProfileStat(left, 116f, "GoldStar", $"획득한 별  {_armory.TotalStars}");
-            ProfileStat(left, 158f, "CrossedSwords", $"처치한 적  {_armory.TotalKills}");
-            ProfileStat(left, 200f, "StageMedal", $"최고 웨이브  {_armory.HighestWave}");
-            ProfileStat(left, 242f, "Trophy", $"클리어  {_armory.StagesCleared}/100");
+            DrawNickname(left);
+            ProfileStat(left, 116f, "GoldStar", $"획득한 별 · {_armory.TotalStars}개");
+            ProfileStat(left, 158f, "CrossedSwords", $"처치한 적 · {_armory.TotalKills}마리");
+            ProfileStat(left, 200f, "StageMedal", $"최고 기록 · 웨이브 {_armory.HighestWave}");
+            ProfileStat(left, 242f, "Trophy", $"완료한 스테이지 · {_armory.StagesCleared}/{Campaign.Stages.Length}");
             if (Setting(right, 20f, "배경 음악", _armory.Music))
                 SaveSettings(!_armory.Music, _armory.Effects, _armory.Notices, _armory.LowEffects);
             if (Setting(right, 73f, "효과음", _armory.Effects))
                 SaveSettings(_armory.Music, !_armory.Effects, _armory.Notices, _armory.LowEffects);
             if (Setting(right, 126f, "출석 알림", _armory.Notices))
                 SaveSettings(_armory.Music, _armory.Effects, !_armory.Notices, _armory.LowEffects);
-            if (Setting(right, 179f, "그래픽 간소화", _armory.LowEffects))
+            if (Setting(right, 179f, "간소화된 그래픽", _armory.LowEffects))
                 SaveSettings(_armory.Music, _armory.Effects, _armory.Notices, !_armory.LowEffects);
-            if (Setting(right, 232f, "자동 웨이브", _armory.AutoWave)) _armory.ToggleAutoWave();
+            if (Setting(right, 232f, "웨이브 자동 시작", _armory.AutoWave)) _armory.ToggleAutoWave();
+        }
+
+        private void DrawNickname(Rect panel)
+        {
+            var name = new Rect(panel.x + 112f, panel.y + 27f, 182f, 29f);
+            var action = new Rect(name.x, name.yMax + 4f, 182f, 28f);
+            bool inlineEdit = _nicknameDraft != null && _nicknameKeyboard == null;
+            if (inlineEdit)
+            {
+                if (Event.current.type == EventType.KeyDown && string.IsNullOrEmpty(Input.compositionString) &&
+                    Event.current.keyCode is KeyCode.Return or KeyCode.KeypadEnter)
+                {
+                    Event.current.Use();
+                    SaveNickname(_nicknameDraft);
+                    return;
+                }
+
+                GUI.SetNextControlName("ProfileNickname");
+                var input = new GUIStyle(GUI.skin.textField) { font = _font, fontSize = 15 };
+                _nicknameDraft = GUI.TextField(name, _nicknameDraft, input);
+                if (_focusNickname && Event.current.type == EventType.Repaint)
+                {
+                    GUI.FocusControl("ProfileNickname");
+                    _focusNickname = false;
+                }
+                if (WorldButton(new Rect(action.x, action.y, 88f, action.height), "저장", true))
+                    SaveNickname(_nicknameDraft);
+                if (WorldButton(new Rect(action.x + 94f, action.y, 88f, action.height), "취소"))
+                    EndNicknameEdit();
+            }
+            else
+            {
+                Panel(name, new Color(.026f, .06f, .055f), Rim);
+                Label(Inset(name, 5f), _armory.Nickname, _center, Cream);
+                if (WorldButton(action, "닉네임 변경", enabled: _nicknameKeyboard == null))
+                    BeginNicknameEdit();
+            }
+
+            if (!string.IsNullOrEmpty(_nicknameMessage))
+                Label(new Rect(name.x, action.yMax + 1f, name.width, 18f), _nicknameMessage, _center, Gold);
+        }
+
+        private void BeginNicknameEdit()
+        {
+            _nicknameMessage = null;
+            _nicknameDraft = _armory.Nickname;
+            if (TouchScreenKeyboard.isSupported)
+            {
+                TouchScreenKeyboard.hideInput = false;
+                _nicknameKeyboard = TouchScreenKeyboard.Open(_nicknameDraft, TouchScreenKeyboardType.Default,
+                    false, false, false, false, "닉네임");
+            }
+            _focusNickname = _nicknameKeyboard == null;
+        }
+
+        private bool PollNicknameKeyboard()
+        {
+            if (_nicknameKeyboard == null) return false;
+            switch (_nicknameKeyboard.status)
+            {
+                case TouchScreenKeyboard.Status.Done:
+                    SaveNickname(_nicknameKeyboard.text);
+                    break;
+                case TouchScreenKeyboard.Status.Canceled:
+                case TouchScreenKeyboard.Status.LostFocus:
+                    EndNicknameEdit();
+                    break;
+            }
+            return true;
+        }
+
+        private void SaveNickname(string text)
+        {
+            bool saved = _armory.TryRename(text);
+            EndNicknameEdit();
+            _nicknameMessage = saved ? "닉네임을 변경했습니다." : $"닉네임은 1~{ArmoryProfile.NicknameLimit}자로 입력해 주세요.";
+        }
+
+        private void EndNicknameEdit()
+        {
+            if (_nicknameKeyboard != null) _nicknameKeyboard.active = false;
+            _nicknameKeyboard = null;
+            _nicknameDraft = null;
+            _nicknameMessage = null;
+            _focusNickname = false;
         }
 
         private bool Setting(Rect box, float offset, string label, bool enabled)
@@ -206,7 +291,7 @@ namespace AstralGuardians.Gameplay
 
         private void SaveSettings(bool music, bool effects, bool notices, bool low)
         {
-            _armory.UpdateProfile(_nicknameDraft ?? _armory.Nickname, music, effects, notices, low);
+            _armory.UpdateSettings(music, effects, notices, low);
             _sound.ApplySettings();
         }
 

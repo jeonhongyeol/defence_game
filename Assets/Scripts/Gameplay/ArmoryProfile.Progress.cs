@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 using UnityEngine;
 
 namespace AstralGuardians.Gameplay
@@ -208,9 +210,31 @@ namespace AstralGuardians.Gameplay
 
         internal bool HasDiscovered(string key) => _record.discovered.Contains(key);
 
-        internal void UpdateProfile(string name, bool music, bool effects, bool notices, bool lowEffects)
+        internal const int NicknameLimit = 18;
+
+        internal bool TryRename(string name)
         {
-            _record.nickname = string.IsNullOrWhiteSpace(name) ? "별빛 수호자" : name.Trim();
+            if (string.IsNullOrWhiteSpace(name)) return false;
+            string normalized;
+            try
+            {
+                normalized = name.Trim().Normalize(NormalizationForm.FormC);
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+            if (StringInfo.ParseCombiningCharacters(normalized).Length > NicknameLimit) return false;
+            foreach (char c in normalized)
+                if (char.IsControl(c) || c == '\u2028' || c == '\u2029') return false;
+
+            _record.nickname = normalized;
+            Save();
+            return true;
+        }
+
+        internal void UpdateSettings(bool music, bool effects, bool notices, bool lowEffects)
+        {
             _record.musicOff = !music;
             _record.effectsOff = !effects;
             _record.noticesOff = !notices;

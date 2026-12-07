@@ -235,7 +235,7 @@ namespace AstralGuardians.Gameplay
                 _openingCountdown = 3.5f;
                 int second = _armory.IsEquipped(2) ? 2 : _equippedTowers[_equippedTowers.Length - 1];
                 PlaceTower(OpeningSecondTower, second);
-                ShowNotice("수호자를 길 옆 잔디로 끌어 배치하세요.");
+                ShowNotice("타워를 길 옆 잔디로 끌어 놓으세요.");
                 _noticeUntil = Time.unscaledTime + 5f;
             }
             _placementPreview = _art.Place("Archer", Vector3.zero, .85f, 26);
@@ -377,14 +377,16 @@ namespace AstralGuardians.Gameplay
             _sound.SetPaused(_game != null && _game.IsPaused);
             if (_loading) return;
             if (Input.GetKeyDown(KeyCode.F12)) RequestCapture();
-            if (LaunchSplashVisible) return;
+            if (LaunchSplashVisible || PollNicknameKeyboard()) return;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (_dialog != ScreenDialog.None) CloseDialog();
+                if (_nicknameDraft != null) EndNicknameEdit();
+                else if (_dialog != ScreenDialog.None) CloseDialog();
                 else if (_stageIndex >= 0 && !_game.IsFinished) OpenDialog(ScreenDialog.Pause);
                 else if (_stageIndex >= 0) OpenStage(-1);
                 else if (_worldPanel != WorldPanel.None)
                 {
+                    if (_worldPanel == WorldPanel.Profile) EndNicknameEdit();
                     _worldPanel = _returnToPrep ? WorldPanel.Prep : WorldPanel.None;
                     _returnToPrep = false;
                 }
@@ -537,7 +539,7 @@ namespace AstralGuardians.Gameplay
                     PlaceTower(world, tower);
                     _art.Impact(world, new Color(.38f, .96f, .67f), .52f);
                 }
-                else ShowNotice(valid ? "골드가 부족합니다." : "길과 수호자를 피해 배치하세요.");
+                else ShowNotice(valid ? "골드가 부족합니다." : "길이나 다른 타워와 겹치지 않는 곳에 놓으세요.");
             }
             else if (move < 12f)
             {
@@ -627,6 +629,7 @@ namespace AstralGuardians.Gameplay
 
         private void OnDestroy()
         {
+            EndNicknameEdit();
             Time.timeScale = 1f;
             if (_stageIndex >= 0) _armory?.Flush();
             foreach (Texture2D map in _routePreviews.Values) Destroy(map);

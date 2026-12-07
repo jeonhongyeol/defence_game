@@ -75,11 +75,11 @@ namespace AstralGuardians.Gameplay
                 _worldPanel = WorldPanel.Profile;
             if (WorldButton(new Rect(11f, 53f, 89f, 36f), "출석 보상", _armory.Notices && _armory.CanClaimDaily))
                 _worldPanel = WorldPanel.Daily;
-            if (!_capturePending && WorldButton(new Rect(108f, 12f, 80f, 34f), "캡처"))
+            if (!_capturePending && WorldButton(new Rect(108f, 12f, 80f, 34f), "화면 캡처"))
                 RequestCapture();
             if (!_capturePending && WorldButton(new Rect(108f, 53f, 80f, 36f), "시작 화면"))
                 ShowLaunchSplash();
-            if (WorldButton(new Rect(hud.Width - 115f, 12f, 104f, 34f), "작전 본부"))
+            if (WorldButton(new Rect(hud.Width - 115f, 12f, 104f, 34f), "메뉴"))
                 _worldPanel = WorldPanel.Services;
             if (WorldButton(new Rect(hud.Width - 115f, 53f, 104f, 36f), "명예의 전당"))
             {
@@ -120,7 +120,7 @@ namespace AstralGuardians.Gameplay
             if (HomeTab(new Rect(nav.x + 168f, nav.y + 4f, 77f, 51f), "상점", "QuestChest", false))
                 _worldPanel = WorldPanel.Shop;
 
-            if (WorldButton(new Rect(hud.Width - 190f, hud.Height - 58f, 176f, 48f), "플레이", true))
+            if (WorldButton(new Rect(hud.Width - 190f, hud.Height - 58f, 176f, 48f), "전투 준비", true))
             {
                 _selectedStage = unlocked;
                 _chapter = unlocked / Campaign.StagesPerChapter;
@@ -223,7 +223,7 @@ namespace AstralGuardians.Gameplay
                 }
 
             if (WorldButton(new Rect(frame.x + 118f, frame.yMax - 60f, 196f, 48f),
-                _selectedStage <= unlocked ? "전투 준비" : "이전 임무를 완료하세요", true, _selectedStage <= unlocked))
+                _selectedStage <= unlocked ? "전투 준비" : "이전 스테이지를 완료하세요.", true, _selectedStage <= unlocked))
             {
                 _plannedBoosters = 0;
                 _worldPanel = WorldPanel.Prep;
