@@ -27,15 +27,14 @@ namespace AstralGuardians.Gameplay
             var frame = new Rect(hud.Width * .5f - 355f, hud.Height * .5f - 208f, 710f, 416f);
             WorldFrame(frame);
             var heading = new Rect(frame.x + 13f, frame.y + 8f, 270f, 46f);
-            Image(heading, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
             string title = _worldPanel switch
             {
                 WorldPanel.Towers => "타워 편성",
                 WorldPanel.Shop => "상점",
-                WorldPanel.Summon => "별빛 소환",
+                WorldPanel.Summon => _summonPage == SummonPage.Roster ? "영웅" : "별빛 소환",
                 _ => "침식체 도감"
             };
-            Label(heading, title, _heading, Gold);
+            TitlePlaque(heading, title);
             DrawWallet(frame.xMax - 249f, frame.y + 14f);
             if (WorldButton(new Rect(frame.xMax - 52f, frame.y + 12f, 35f, 36f), "X"))
             {
@@ -61,14 +60,14 @@ namespace AstralGuardians.Gameplay
         {
             float leftWidth = 391f;
             var loadout = new Rect(frame.x, frame.y, leftWidth, 87f);
-            Panel(loadout, new Color(.65f, .44f, .24f), Gold);
-            Label(new Rect(loadout.x, loadout.y + 3f, loadout.width, 21f), "전투 편성", _center, Cream);
+            Image(loadout, "CampaignParchment", Color.white, ScaleMode.StretchToFill);
+            Label(new Rect(loadout.x, loadout.y + 3f, loadout.width, 21f), "전투 편성", _center, new Color(.30f, .14f, .065f));
             int slot = 0;
             for (int i = 0; i < TowerTypes.Length; i++)
             {
                 if (!_armory.IsEquipped(i)) continue;
                 Rect card = new(loadout.x + 10f + slot++ * 95f, loadout.y + 26f, 85f, 52f);
-                Panel(card, TowerColors[i], Gold);
+                PaintedCard(card, TowerColors[i], i == _armoryTower);
                 Image(Inset(card, 4f), ArmoryTowerArt(i), Color.white);
                 if (Hit(card, true)) _armoryTower = i;
             }
@@ -82,7 +81,7 @@ namespace AstralGuardians.Gameplay
             for (int i = 0; i < TowerTypes.Length; i++)
             {
                 var card = new Rect(frame.x + i * 99f, frame.y + 100f, 94f, 177f);
-                Panel(card, Color.Lerp(TowerColors[i], Ink, .24f), i == _armoryTower ? Gold : Rim);
+                PaintedCard(card, TowerColors[i], i == _armoryTower);
                 Image(new Rect(card.x + 5f, card.y + 31f, 84f, 100f), ArmoryTowerArt(i), Color.white);
                 Label(new Rect(card.x, card.y + 4f, card.width, 27f), TowerNames[i], _center, Cream);
                 Label(new Rect(card.x, card.yMax - 43f, card.width, 23f), $"Lv.{_armory.Rank(i)}", _center, Gold);
@@ -98,11 +97,13 @@ namespace AstralGuardians.Gameplay
             int selected = _armoryTower;
             var preview = new Rect(frame.x + 405f, frame.y, 261f, 295f);
             WorldFrame(preview);
-            Label(new Rect(preview.x + 13f, preview.y + 11f, 235f, 29f), TowerNames[selected], _center, Gold);
+            TitlePlaque(new Rect(preview.x + 14f, preview.y + 6f, 233f, 37f), TowerNames[selected]);
+            Image(new Rect(preview.x + 38f, preview.y + 35f, 185f, 149f), "Glow", new Color(1f, .72f, .37f, .56f), ScaleMode.StretchToFill);
             Image(new Rect(preview.x + 51f, preview.y + 126f, 158f, 65f), "DisplayPedestal", Color.white);
             Image(new Rect(preview.x + 48f, preview.y + 40f, 165f, 127f), ArmoryTowerArt(selected), Color.white);
-            Label(new Rect(preview.x + 13f, preview.y + 180f, 235f, 24f),
-                $"피해 {TowerDamage(selected)}  ·  사거리 {EffectiveRange(selected):0.00}", _center, Cream);
+            var stats = new Rect(preview.x + 13f, preview.y + 180f, 235f, 24f);
+            Panel(stats, Ink, Rim);
+            Label(stats, $"Lv.{_armory.Rank(selected)}  ·  피해 {TowerDamage(selected)}  ·  사거리 {EffectiveRange(selected):0.00}", _center, Cream);
             Label(new Rect(preview.x + 13f, preview.y + 204f, 235f, 22f), TowerTraits[selected], _center, Cream);
             bool max = _armory.Rank(selected) == ArmoryProfile.MaxTowerRank;
             string upgrade = max ? "최대 레벨" : _armory.Manuals > 0 ? "교본 1장으로 강화" : $"강화 · {_armory.UpgradeCost(selected)}골드";

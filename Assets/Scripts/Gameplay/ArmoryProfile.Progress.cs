@@ -18,6 +18,7 @@ namespace AstralGuardians.Gameplay
             public int[] battleTimes = new int[100];
             public List<string> discovered = new();
             public int shards, chests, runeMask, quickDay;
+            public int seasonRewardsClaimed;
             public int[] runeRanks = new int[6];
             public long patrolTick;
             public string nickname = "별빛 수호자";
@@ -99,6 +100,27 @@ namespace AstralGuardians.Gameplay
         internal int TotalStars { get; private set; }
         internal int StagesCleared { get; private set; }
         internal int RuneSetBonus => (_record.runeMask & 63) == 63 ? 1 : 0;
+
+        internal const int SeasonMilestoneCount = 6;
+        private static readonly int[] SeasonMilestones = { 3, 9, 18, 30, 48, 70 };
+
+        internal static int SeasonStarGoal(int step, bool bonus) => SeasonMilestones[step] + (bonus ? 6 : 0);
+        internal static int SeasonRewardAmount(int step, bool bonus) => bonus ? 4 + step * 3 : 100 + step * 75;
+        internal bool SeasonRewardClaimed(int step, bool bonus) =>
+            (_record.seasonRewardsClaimed & (1 << (step + (bonus ? SeasonMilestoneCount : 0)))) != 0;
+
+        internal bool ClaimSeasonReward(int step, bool bonus)
+        {
+            if (step < 0 || step >= SeasonMilestoneCount || TotalStars < SeasonStarGoal(step, bonus) ||
+                SeasonRewardClaimed(step, bonus)) return false;
+
+            _record.seasonRewardsClaimed |= 1 << (step + (bonus ? SeasonMilestoneCount : 0));
+            int amount = SeasonRewardAmount(step, bonus);
+            if (bonus) _record.gemAdjustment += amount;
+            else _record.goldAdjustment += amount;
+            Save();
+            return true;
+        }
 
         private void InitializeProgress()
         {

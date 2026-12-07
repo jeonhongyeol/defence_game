@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace AstralGuardians.Gameplay
@@ -6,7 +5,6 @@ namespace AstralGuardians.Gameplay
     public sealed partial class BuildDemo
     {
         private static readonly string[] ShopTabs = { "패키지", "보석", "골드", "상자" };
-        private static readonly string[] OrbitCards = { "LeonaElite", "ArcherElite", "Silvia", "IceElite", "Volt", "WizardElite", "Arcana", "CannonElite" };
 
         private readonly struct Supply
         {
@@ -60,6 +58,7 @@ namespace AstralGuardians.Gameplay
         };
 
         private int _shopTab;
+        private int _rosterHero = -1;
         private enum SummonPage { Altar, Roster, Guide, Result }
         private SummonPage _summonPage;
         private float _summonStart;
@@ -87,12 +86,13 @@ namespace AstralGuardians.Gameplay
             {
                 Supply item = items[i];
                 var card = new Rect(start + i * (width + 8f), frame.y + 46f, width, 248f);
-                WorldFrame(card);
-                Fill(Inset(card, 12f), Color.Lerp(TowerColors[i], Ink, .38f), 7f);
+                PaintedCard(card, TowerColors[i]);
                 Image(new Rect(card.x + 15f, card.y + 34f, width - 30f, 139f), "Glow",
                     new Color(1f, .73f, .28f, .58f));
                 Image(new Rect(card.x + 11f, card.y + 37f, width - 22f, 130f), item.Image, Color.white);
-                Label(new Rect(card.x, card.y + 13f, width, 26f), item.Title, _center, Gold);
+                var title = new Rect(card.x + 5f, card.y + 8f, width - 10f, 32f);
+                Image(title, "CampaignPlaque", Color.white, ScaleMode.StretchToFill);
+                Label(Inset(title, 3f), item.Title, _center, Gold);
                 Label(new Rect(card.x, card.y + 166f, width, 27f), item.Contents, _center, Cream);
                 bool sold = item.Starter && _armory.StarterClaimed;
                 string price = item.GoldCost > 0 ? $"골드 {item.GoldCost}" : $"보석 {item.GemCost}";
@@ -115,11 +115,19 @@ namespace AstralGuardians.Gameplay
             }
 
             float time = Time.unscaledTime;
-            Vector2 center = new(frame.center.x, frame.y + 117f);
-            DrawOrbit(center, time * .55f, false);
-            Image(new Rect(center.x - 88f, center.y - 92f + Mathf.Sin(time * 2f) * 4f, 176f, 175f), "Core", Color.white);
-            Image(new Rect(center.x - 105f, center.y - 93f, 210f, 210f), "Ring", new Color(.46f, .93f, 1f, .52f));
-            DrawOrbit(center, time * .55f, true);
+            var scene = new Rect(frame.x, frame.y, frame.width, 203f);
+            Panel(scene, Ink, Gold);
+            if (Event.current.type == EventType.Repaint)
+            {
+                Rect artwork = Inset(scene, 3f);
+                Texture2D landscape = _art.Texture("AltarLandscape");
+                float visibleHeight = Mathf.Min(.98f, artwork.height * landscape.width / (artwork.width * landscape.height));
+                GUI.DrawTextureWithTexCoords(artwork, landscape, new Rect(0f, .98f - visibleHeight, 1f, visibleHeight));
+            }
+            Vector2 center = new(frame.center.x, scene.center.y);
+            if (!_armory.LowEffects)
+                Image(new Rect(center.x - 120f, center.y - 85f, 240f, 168f), "Glow",
+                    new Color(.69f, .45f, 1f, .33f + Mathf.Sin(time * 2f) * .10f), ScaleMode.StretchToFill);
 
             string next = _armory.SummonCount < 3 ? HeroNames[_armory.SummonCount + 1] : "강화 교본";
             Label(new Rect(frame.x, frame.y + 208f, frame.width, 23f), $"다음 소환 · {next}", _center, Gold);
@@ -131,22 +139,6 @@ namespace AstralGuardians.Gameplay
                 _summonPage = SummonPage.Guide;
             if (WorldButton(new Rect(frame.xMax - 104f, frame.y + 252f, 101f, 36f), "보유 영웅"))
                 _summonPage = SummonPage.Roster;
-        }
-
-        private void DrawOrbit(Vector2 center, float phase, bool foreground)
-        {
-            for (int i = 0; i < OrbitCards.Length; i++)
-            {
-                float angle = phase + i * (2f * Mathf.PI / OrbitCards.Length);
-                float depth = Mathf.Sin(angle);
-                if ((depth >= 0f) != foreground) continue;
-                float size = Mathf.Lerp(.71f, 1.19f, (.5f + depth * .5f));
-                float x = center.x + Mathf.Cos(angle) * 232f;
-                float y = center.y + depth * 56f;
-                Rect card = new(x - 29f * size, y - 41f * size, 58f * size, 82f * size);
-                Image(card, "SummonFrame", Color.white, ScaleMode.StretchToFill);
-                Image(Inset(card, 7f), OrbitCards[i], foreground ? Color.white : new Color(.84f, .87f, .90f));
-            }
         }
 
         private void RunSummon(int count)
@@ -212,22 +204,55 @@ namespace AstralGuardians.Gameplay
 
         private void DrawSummonRoster(Rect frame)
         {
+            if (_rosterHero < 0) _rosterHero = (int)_armory.SelectedHero;
+            var collection = new Rect(frame.x, frame.y, 246f, 290f);
+            var showcase = new Rect(frame.x + 254f, frame.y, 216f, 290f);
+            var details = new Rect(frame.xMax - 187f, frame.y, 187f, 290f);
+            WorldFrame(collection);
+            WorldFrame(details);
+
             for (int i = 0; i < HeroNames.Length; i++)
             {
-                var card = new Rect(frame.x + i * 166f, frame.y + 18f, 158f, 216f);
+                var card = new Rect(collection.x + 12f + i % 2 * 113f, collection.y + 12f + i / 2 * 132f, 109f, 127f);
                 bool unlocked = _armory.IsHeroUnlocked(i);
-                bool active = (int)_armory.SelectedHero == i;
-                Panel(card, Ink, active ? Gold : Rim);
-                Image(new Rect(card.x + 8f, card.y + 3f, 142f, 140f), HeroArt[i],
-                    unlocked ? Color.white : new Color(.46f, .48f, .54f));
-                Label(new Rect(card.x, card.y + 144f, card.width, 23f), HeroNames[i], _center, Cream);
-                Label(new Rect(card.x, card.y + 171f, card.width, 22f), HeroTraits[i], _center, Rim);
-                Label(new Rect(card.x, card.y + 193f, card.width, 20f),
-                    active ? "출전 중" : unlocked ? "출전하기" : "잠김", _center, Gold);
-                if (Hit(card, unlocked)) _armory.SetHero(i);
+                PaintedCard(card, TowerColors[i], _rosterHero == i);
+                Image(new Rect(card.x + 5f, card.y + 5f, 99f, 94f), HeroArt[i],
+                    unlocked ? Color.white : new Color(.43f, .46f, .53f));
+                var tag = new Rect(card.x + 5f, card.yMax - 27f, card.width - 10f, 21f);
+                Fill(tag, Ink, 4f);
+                Label(tag, unlocked ? HeroNames[i] : $"{HeroNames[i]} · 잠김", _center, Cream);
+                if (Hit(card, true)) _rosterHero = i;
             }
-            if (WorldButton(new Rect(frame.center.x - 105f, frame.y + 251f, 210f, 43f),
-                _returnToPrep ? "전투 준비로" : "제단으로"))
+
+            int selected = _rosterHero;
+            bool owned = _armory.IsHeroUnlocked(selected);
+            bool deployed = (int)_armory.SelectedHero == selected;
+            Image(showcase, "Glow", new Color(.48f, .87f, 1f, .75f), ScaleMode.StretchToFill);
+            Image(new Rect(showcase.x + 8f, showcase.y + 164f, 200f, 80f), "DisplayPedestal", Color.white);
+            Image(new Rect(showcase.x + 12f, showcase.y + 8f, 192f, 213f),
+                selected == 0 ? Skins[_armory.Skin] : HeroArt[selected], owned ? Color.white : Rim);
+            TitlePlaque(new Rect(showcase.x + 2f, showcase.y + 228f, showcase.width - 4f, 52f), HeroNames[selected]);
+
+            Label(new Rect(details.x + 9f, details.y + 10f, 169f, 24f), owned ? "전투 능력" : "소환으로 획득", _center, Gold);
+            HeroDetail(details, 39f, "CrossedSwords", $"기본 피해 {HeroBaseDamage()}");
+            HeroDetail(details, 74f, "TargetCoin", $"공격 사거리 {HeroAttackRange((HeroId)selected):0.0}");
+            if (_returnToPrep)
+                HeroDetail(details, 109f, "ForgeSword", $"무기 강화 +{_armory.Weapon}");
+            else if (WorldButton(new Rect(details.x + 10f, details.y + 108f, 167f, 34f),
+                $"대장간 · 무기 +{_armory.Weapon}"))
+            {
+                _armoryMessage = null;
+                _worldPanel = WorldPanel.Forge;
+            }
+            Label(new Rect(details.x + 11f, details.y + 149f, 165f, 31f), HeroTraits[selected], _body, Cream);
+            if (WorldButton(new Rect(details.x + 10f, details.y + 188f, 167f, 41f),
+                deployed ? "출전 중" : owned ? "출전하기" : "별빛 소환", true, !deployed))
+            {
+                if (owned) _armory.SetHero(selected);
+                else _summonPage = SummonPage.Altar;
+            }
+            if (WorldButton(new Rect(details.x + 10f, details.y + 235f, 167f, 41f),
+                _returnToPrep ? "전투 준비로" : "소환 제단"))
             {
                 if (_returnToPrep)
                 {
@@ -236,6 +261,14 @@ namespace AstralGuardians.Gameplay
                 }
                 _summonPage = SummonPage.Altar;
             }
+        }
+
+        private void HeroDetail(Rect panel, float y, string art, string text)
+        {
+            var row = new Rect(panel.x + 10f, panel.y + y, panel.width - 20f, 30f);
+            Panel(row, Ink, Rim);
+            Image(new Rect(row.x + 6f, row.y + 3f, 24f, 24f), art, Color.white);
+            Label(new Rect(row.x + 36f, row.y + 3f, row.width - 42f, 24f), text, _body, Cream);
         }
     }
 }

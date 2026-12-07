@@ -159,22 +159,40 @@ namespace AstralGuardians.Gameplay
             for (int i = 0; i < nodes.Length; i++)
             {
                 nodes[i] = new Vector2(body.x + 81f + i * 159f, body.y + (i % 2 == 0 ? 99f : 147f));
-                if (i > 0) DrawTrailSegment(nodes[i - 1], nodes[i - 1], nodes[i], nodes[i], _armory.ResearchUnlocked(i));
+                if (i > 0)
+                {
+                    Vector2 from = nodes[i - 1], to = nodes[i];
+                    float x = (from.x + to.x) * .5f;
+                    Color line = !_armory.ResearchUnlocked(i) ? new Color(.33f, .26f, .21f) :
+                        i == _tech ? new Color(.35f, .89f, 1f) : Gold;
+                    Fill(new Rect(from.x, from.y - 3f, x - from.x + 3f, 6f), line, 3f);
+                    Fill(new Rect(x - 3f, Mathf.Min(from.y, to.y) - 3f, 6f, Mathf.Abs(from.y - to.y) + 6f), line, 3f);
+                    Fill(new Rect(x - 3f, to.y - 3f, to.x - x + 3f, 6f), line, 3f);
+                }
             }
             for (int i = 0; i < nodes.Length; i++)
             {
                 Vector2 center = nodes[i];
                 Rect card = new(center.x - 42f, center.y - 42f, 84f, 84f);
-                Circle(card, i == _tech ? Gold : Rim);
-                Image(Inset(card, 10f), art[i], _armory.ResearchUnlocked(i) ? Color.white : new Color(.44f, .46f, .52f));
+                bool open = _armory.ResearchUnlocked(i);
+                if (i == _tech && !_armory.LowEffects)
+                    Image(Inset(card, -18f), "Glow", new Color(.35f, .79f, 1f, .74f));
+                Circle(card, i == _tech ? Gold : open ? Cream : Rim);
+                Image(Inset(card, 10f), art[i], open ? Color.white : new Color(.44f, .46f, .52f));
+                if (!open)
+                    Label(new Rect(card.x + 11f, card.yMax - 26f, card.width - 22f, 19f), "잠김", _center, Cream);
                 Label(new Rect(center.x - 72f, center.y + 41f, 144f, 24f), names[i], _center, Cream);
                 if (Hit(card, true)) _tech = i;
             }
             int rank = _armory.ResearchRank(_tech);
-            Label(new Rect(body.x, body.y + 229f, body.width, 25f),
-                $"{names[_tech]} · Lv.{rank}/5", _center, Gold);
+            var detail = new Rect(body.x + 15f, body.y + 218f, body.width - 30f, 83f);
+            WorldFrame(detail);
+            Image(new Rect(detail.x + 12f, detail.y + 12f, 59f, 59f), art[_tech], Color.white);
+            Label(new Rect(detail.x + 79f, detail.y + 11f, 291f, 26f), $"{names[_tech]} · Lv.{rank}/5", _body, Gold);
+            string[] effects = { "레벨당 사거리 +0.2", "레벨당 폭발 범위 +12%", "레벨당 빙결 시간 +0.25초", "레벨당 웨이브 보상 +12골드" };
+            Label(new Rect(detail.x + 79f, detail.y + 40f, 291f, 23f), effects[_tech], _body, Cream);
             bool available = rank < 5 && _armory.ResearchUnlocked(_tech);
-            if (WorldButton(new Rect(body.center.x - 109f, body.y + 261f, 218f, 43f),
+            if (WorldButton(new Rect(detail.xMax - 224f, detail.y + 19f, 209f, 44f),
                 rank == 5 ? "연구 완료" : available ? $"연구 · 골드 {_armory.ResearchCost(_tech)}" : "이전 단계 연구 필요", true, available))
                 _armoryMessage = _armory.Research(_tech) ? "연구가 완료되었습니다." : "골드가 부족합니다.";
         }

@@ -47,7 +47,7 @@ namespace AstralGuardians.Gameplay
             bossType = type;
             BreachFailsStage = breachFailsStage;
             maxBossHp = hp;
-            _bloom.currentHp = hp;
+            _bloom.currentHp = _bloom.MaxHealth = hp;
             _lastSkullThreshold = 4;
             _skillTimer = type == BossType.Ignis ? 3.4f : skillInterval;
 

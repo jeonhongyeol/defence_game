@@ -13,6 +13,7 @@ namespace AstralGuardians.Gameplay
 
         public BloomType currentType;
         public int currentHp;
+        public int MaxHealth { get; internal set; }
         public float moveSpeed;
         public bool isCamo;
         public bool isRegrow;
@@ -165,7 +166,7 @@ namespace AstralGuardians.Gameplay
         private void ApplyStats(BloomType type)
         {
             var stats = StatsFor(type);
-            currentHp = stats.health;
+            currentHp = MaxHealth = stats.health;
             moveSpeed = stats.speed;
             if (_sr != null) _sr.color = stats.tint;
             RefreshArtwork(false);

@@ -7,17 +7,17 @@ namespace AstralGuardians.Gameplay
         private static readonly WorldPanel[] ServiceTabs =
         {
             WorldPanel.Missions, WorldPanel.Mail, WorldPanel.Profile, WorldPanel.Patrol, WorldPanel.Runes,
-            WorldPanel.Treasure, WorldPanel.Skins, WorldPanel.Achievements, WorldPanel.Forge, WorldPanel.Tech, WorldPanel.Bestiary
+            WorldPanel.Treasure, WorldPanel.Skins, WorldPanel.Achievements, WorldPanel.Forge, WorldPanel.Tech, WorldPanel.Bestiary, WorldPanel.SeasonPass
         };
 
         private static readonly string[] ServiceNames =
         {
-            "일일 퀘스트", "우편함", "프로필", "순찰 보상", "별빛 룬", "보물 상자", "영웅 스킨", "업적", "대장간", "타워 연구", "침식체 도감"
+            "일일 퀘스트", "우편함", "프로필", "순찰 보상", "별빛 룬", "보물 상자", "영웅 스킨", "업적", "대장간", "타워 연구", "침식체 도감", "시즌 보상"
         };
         private static readonly string[] ServiceArt =
         {
             "QuestScroll", "Mail", "Leona", "PatrolClock", "RuneVoid", "RoyalChest",
-            "LeonaElite", "Trophy", "Anvil", "TechStone", "SwampSlime"
+            "LeonaElite", "Trophy", "Anvil", "TechStone", "SwampSlime", "DailyGrand"
         };
         private static readonly string[] Skins = { "Leona", "LeonaElite", "LeonaShadow", "LeonaSummer" };
         private static readonly string[] SkinNames = { "새벽 기사", "황금 기사", "그림자 기사", "여름 수호자" };
@@ -47,8 +47,7 @@ namespace AstralGuardians.Gameplay
             string title = _worldPanel == WorldPanel.Prep ? $"스테이지 {_selectedStage + 1} 전투 준비" :
                 _worldPanel == WorldPanel.Leaderboard ? "명예의 전당" : tab >= 0 ? ServiceNames[tab] : "메뉴";
             var header = new Rect(frame.x + 106f, frame.y + 8f, 284f, 44f);
-            Image(header, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
-            Label(Inset(header, 10f), title, _title, Gold);
+            TitlePlaque(header, title);
             DrawWallet(frame.xMax - 242f, frame.y + 14f);
             if (WorldButton(new Rect(frame.x + 19f, frame.y + 14f, 75f, 36f), "뒤로"))
             {
@@ -77,6 +76,7 @@ namespace AstralGuardians.Gameplay
                 case WorldPanel.Achievements: DrawAchievements(body); break;
                 case WorldPanel.Forge: DrawForge(body); break;
                 case WorldPanel.Tech: DrawTech(body); break;
+                case WorldPanel.SeasonPass: DrawSeasonPass(body); break;
                 case WorldPanel.Leaderboard: DrawLeaderboard(body); break;
                 default: DrawServiceIndex(body); break;
             }
@@ -86,6 +86,43 @@ namespace AstralGuardians.Gameplay
                 Panel(notice, Ink, Rim);
                 Label(Inset(notice, 3f), _armoryMessage, _center, Gold);
             }
+        }
+
+        private void DrawSeasonPass(Rect body)
+        {
+            const float first = 90f, stepWidth = 91f;
+            int stars = _armory.TotalStars;
+            int max = ArmoryProfile.SeasonStarGoal(ArmoryProfile.SeasonMilestoneCount - 1, true);
+            Label(new Rect(body.x, body.y + 2f, body.width, 27f), $"캠페인 별 {stars}개", _center, Gold);
+            var track = new Rect(body.x + first, body.y + 146f, 544f, 26f);
+            Progress(track, stars, max);
+            for (int row = 0; row < 2; row++)
+            {
+                bool bonus = row == 1;
+                var lane = new Rect(body.x, body.y + (bonus ? 179f : 33f), body.width, 106f);
+                Image(lane, "CampaignParchment", bonus ? new Color(.78f, .69f, 1f) : Color.white, ScaleMode.StretchToFill);
+                var caption = new Rect(lane.x + 5f, lane.y + 33f, 78f, 35f);
+                Panel(caption, Ink, Rim);
+                Label(caption, bonus ? "별빛 보상" : "기본 보상", _center, Cream);
+                for (int step = 0; step < ArmoryProfile.SeasonMilestoneCount; step++)
+                    DrawSeasonReward(new Rect(lane.x + first + step * stepWidth, lane.y + 4f, 84f, 98f), step, bonus, stars);
+            }
+        }
+
+        private void DrawSeasonReward(Rect rect, int step, bool bonus, int stars)
+        {
+            int goal = ArmoryProfile.SeasonStarGoal(step, bonus);
+            bool claimed = _armory.SeasonRewardClaimed(step, bonus);
+            bool available = !claimed && stars >= goal;
+            PaintedCard(rect, bonus ? new Color(.32f, .23f, .53f) : new Color(.50f, .36f, .18f), available);
+            Image(new Rect(rect.x + 23f, rect.y + 6f, 38f, 37f), bonus ? "Gem" : "CoinPouch",
+                claimed || available ? Color.white : Rim);
+            Label(new Rect(rect.x + 3f, rect.y + 45f, rect.width - 6f, 17f),
+                $"+{ArmoryProfile.SeasonRewardAmount(step, bonus)}", _center, Gold);
+            if (WorldButton(new Rect(rect.x + 3f, rect.y + 64f, rect.width - 6f, 28f),
+                claimed ? "받음" : available ? "보상 받기" : $"별 {goal}개", available, available) &&
+                _armory.ClaimSeasonReward(step, bonus))
+                _sound.Effect();
         }
 
         private void DrawServiceIndex(Rect body)

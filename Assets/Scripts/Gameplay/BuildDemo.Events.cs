@@ -9,8 +9,7 @@ namespace AstralGuardians.Gameplay
             var frame = new Rect(hud.Width * .5f - 319f, hud.Height * .5f - 190f, 638f, 380f);
             WorldFrame(frame);
             var title = new Rect(frame.center.x - 169f, frame.y + 4f, 338f, 49f);
-            Image(title, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
-            Label(title, "7일 출석 보상", _title, Gold);
+            TitlePlaque(title, "7일 출석 보상");
             if (WorldButton(new Rect(frame.xMax - 54f, frame.y + 11f, 39f, 36f), "X"))
             {
                 _worldPanel = WorldPanel.None;
@@ -27,10 +26,13 @@ namespace AstralGuardians.Gameplay
                 Rect card = grand
                     ? new Rect(frame.x + 414f, frame.y + 63f, 198f, 251f)
                     : new Rect(frame.x + 23f + day % 3 * 128f, frame.y + 63f + day / 3 * 129f, 121f, 121f);
-                Color fill = new(.18f, .112f, .08f);
-                Panel(card, fill, available || grand ? Gold : Rim);
+                Color tone = grand ? new Color(.72f, .48f, .15f) :
+                    earned ? new Color(.25f, .39f, .25f) :
+                    day % 3 == 1 ? new Color(.23f, .33f, .57f) : new Color(.48f, .32f, .18f);
+                PaintedCard(card, tone, available || grand);
                 if (grand)
-                    Image(Inset(card, 4f), "Glow", new Color(1f, .65f, .17f, .62f));
+                    Image(new Rect(card.x + 2f, card.y + 29f, card.width - 4f, 153f),
+                        "Glow", new Color(1f, .65f, .17f, .69f), ScaleMode.StretchToFill);
 
                 ArmoryProfile.DailyPrize reward = ArmoryProfile.PrizeFor(day);
                 Label(new Rect(card.x, card.y + 5f, card.width, 24f),
@@ -39,8 +41,9 @@ namespace AstralGuardians.Gameplay
                     reward.Image, earned || available || grand ? Color.white : new Color(.74f, .76f, .82f));
                 Label(new Rect(card.x, card.yMax - (grand ? 62f : 37f), card.width, 22f),
                     reward.Caption, _center, Cream);
-                Label(new Rect(card.x, card.yMax - 21f, card.width, 17f),
-                    earned ? "수령 완료" : available ? "오늘의 보상" : "잠김", _center,
+                var status = new Rect(card.x + 6f, card.yMax - 24f, card.width - 12f, 18f);
+                Fill(status, earned ? new Color(.13f, .30f, .12f, .94f) : Ink, 5f);
+                Label(status, earned ? "수령 완료" : available ? "오늘의 보상" : "잠김", _center,
                     earned ? new Color(.62f, 1f, .58f) : available ? Gold : Rim);
             }
 

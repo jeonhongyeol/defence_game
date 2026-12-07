@@ -70,6 +70,7 @@ namespace AstralGuardians.Gameplay
         private int _plannedBoosters;
         private int _clearGold;
         private int _clearGems;
+        private float _victoryAt;
         private float _combatSeconds;
         private float _openingCountdown;
         private float RoadWidth => _stageIndex == 0 ? 1.17f : 1.02f;
@@ -182,6 +183,7 @@ namespace AstralGuardians.Gameplay
             _game.onStageClear = new UnityEvent();
             _game.onStageClear.AddListener(() =>
             {
+                _victoryAt = Time.unscaledTime;
                 _starsEarned = Campaign.EarnedStars(_stageIndex, _game.CurrentLives);
                 int previous = Campaign.Stars(_stageIndex);
                 _clearGold = previous == 0 ? 110 : 0;
@@ -316,7 +318,7 @@ namespace AstralGuardians.Gameplay
             _art.Place("Glow", route[^1], 2.3f, -11).color = new Color(.25f, .85f, 1f, .72f);
             _coreVisual = _art.Place("Core", route[^1] + Vector3.up * .08f, 1.45f, 4);
             for (int i = 0; i < _motes.Length; i++)
-                _motes[i] = _art.Place("Glow", Vector3.zero, .12f, 0);
+                _motes[i] = _art.Place(_chapter == 5 ? "Ring" : "Glow", Vector3.zero, .12f, 0);
 
             string landmark = _chapter == 0 ? "ForestRune" : _chapter == 1 ? "StormRune" : "SanctumRune";
             int step = _stageIndex % Campaign.StagesPerChapter;
@@ -355,6 +357,9 @@ namespace AstralGuardians.Gameplay
             return new Vector3(x, -2.9f);
         }
 
+        private int HeroBaseDamage() => 2 + _armory.Weapon + _armory.RuneBonus(4) + _armory.RuneSetBonus;
+        private static float HeroAttackRange(HeroId hero) => hero == HeroId.Silvia ? 7.5f : 3.5f;
+
         private void SetUpHero()
         {
             Vector3 position = _heroPosition;
@@ -365,8 +370,8 @@ namespace AstralGuardians.Gameplay
             _art.Shadow(position + Vector3.down * .43f, 1.05f, actor.transform);
             _hero = actor.AddComponent<HeroController>();
             _hero.heroId = _armory.SelectedHero;
-            _hero.attackRange = 3.5f;
-            _hero.baseDamage += _armory.Weapon + _armory.RuneBonus(4) + _armory.RuneSetBonus;
+            _hero.attackRange = HeroAttackRange(_hero.heroId);
+            _hero.baseDamage = HeroBaseDamage();
             _hero.skill1Cooldown = 14f;
             _hero.skill2Cooldown = 24f;
             _hero.skill2UnlockLevel = 3;
@@ -437,6 +442,12 @@ namespace AstralGuardians.Gameplay
                 float cycle = Mathf.Repeat(t * (.10f + (i % 3) * .018f) + i * .618f, 1f);
                 float x = -6.9f + (i * 1.79f) % 11.5f + Mathf.Sin(cycle * 6.28f + i) * .55f;
                 float y = -2.8f + (i * .83f) % 5.5f + cycle * .63f;
+                if (_chapter == 5)
+                {
+                    y = Mathf.Repeat(y + t * (.12f + i % 3 * .035f) + 3.65f, 7.3f) - 3.65f;
+                    _motes[i].transform.localScale = Vector3.one * (.17f + i % 4 * .048f);
+                    light = Mathf.Min(light, .55f);
+                }
                 _motes[i].enabled = !_armory.LowEffects || i < 5;
                 _motes[i].transform.position = new Vector3(x, y);
                 light.a = Mathf.Sin(cycle * Mathf.PI) * .8f;

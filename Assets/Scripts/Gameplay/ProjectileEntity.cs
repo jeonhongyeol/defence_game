@@ -18,6 +18,7 @@ namespace AstralGuardians.Gameplay
         private float _maxRange;
         private DamageType _damageType;
         private float _elapsed;
+        private float _nextGlint;
 
         private readonly HashSet<BloomEntity> _hitBlooms = new();
         private readonly List<BloomEntity> _buffer = new();
@@ -34,6 +35,7 @@ namespace AstralGuardians.Gameplay
             _maxRange = maxRange;
             _damageType = dmgType;
             _elapsed = 0f;
+            _nextGlint = 0f;
             _hitBlooms.Clear();
             transform.position = origin;
             if (BattleArt.Active != null && TryGetComponent(out SpriteRenderer renderer))
@@ -90,6 +92,12 @@ namespace AstralGuardians.Gameplay
                 }
             }
 
+            BattleArt art = BattleArt.Active;
+            if (art != null && art.Profile?.LowEffects != true && _elapsed >= _nextGlint)
+            {
+                art.ProjectileGlint(previousPosition, _damageType);
+                _nextGlint = _elapsed + .035f;
+            }
             CheckCollisions(previousPosition);
         }
 

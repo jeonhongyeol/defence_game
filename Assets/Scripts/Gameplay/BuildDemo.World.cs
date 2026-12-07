@@ -5,7 +5,7 @@ namespace AstralGuardians.Gameplay
 {
     public sealed partial class BuildDemo
     {
-        private enum WorldPanel { None, Stage, Missions, Towers, Shop, Summon, Bestiary, Daily, Services, Mail, Profile, Prep, Patrol, Runes, Treasure, Skins, Achievements, Forge, Tech, Leaderboard }
+        private enum WorldPanel { None, Stage, Missions, Towers, Shop, Summon, Bestiary, Daily, Services, Mail, Profile, Prep, Patrol, Runes, Treasure, Skins, Achievements, Forge, Tech, Leaderboard, SeasonPass }
         private WorldPanel _worldPanel;
         private readonly Dictionary<int, Texture2D> _routePreviews = new();
         private static readonly Vector2[] ForestMedals =
@@ -102,8 +102,7 @@ namespace AstralGuardians.Gameplay
         private void DrawHomeHeader(BattleLayout hud, float center)
         {
             var title = new Rect(center - 169f, 5f, 338f, 54f);
-            Image(title, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
-            Label(title, "Astral Guardians", _title, Gold);
+            TitlePlaque(title, "Astral Guardians");
             DrawWallet(center - 92f, 60f);
             if (WorldButton(new Rect(11f, 12f, 89f, 34f), "프로필"))
                 _worldPanel = WorldPanel.Profile;
@@ -325,9 +324,45 @@ namespace AstralGuardians.Gameplay
 
         private void WorldFrame(Rect rect)
         {
-            Image(rect, "WoodFrame", Color.white, ScaleMode.StretchToFill);
-            Fill(Inset(rect, 8f), new Color(.43f, .26f, .15f, .94f), 8f);
-            Fill(Inset(rect, 9.5f), new Color(.13f, .087f, .071f, .97f), 7f);
+            if (Event.current.type != EventType.Repaint) return;
+            const float sourceX = .105f, sourceY = .17f;
+            float edge = Mathf.Min(16f, rect.width * .23f, rect.height * .23f);
+            Texture2D texture = _art.Texture("CampaignPanel");
+            for (int row = 0; row < 3; row++)
+                for (int column = 0; column < 3; column++)
+                {
+                    var slice = new Rect(rect.x + (column == 0 ? 0f : column == 1 ? edge : rect.width - edge),
+                        rect.y + (row == 0 ? 0f : row == 1 ? edge : rect.height - edge),
+                        column == 1 ? rect.width - edge * 2f : edge,
+                        row == 1 ? rect.height - edge * 2f : edge);
+                    var uv = new Rect(column == 0 ? 0f : column == 1 ? sourceX : 1f - sourceX,
+                        row == 0 ? 1f - sourceY : row == 1 ? sourceY : 0f,
+                        column == 1 ? 1f - 2f * sourceX : sourceX,
+                        row == 1 ? 1f - 2f * sourceY : sourceY);
+                    GUI.DrawTextureWithTexCoords(slice, texture, uv);
+                }
+            Fill(Inset(rect, edge), new Color(.13f, .085f, .067f, .29f), 3f);
+        }
+
+        private void TitlePlaque(Rect rect, string caption, string art = "CampaignPlaque")
+        {
+            Image(rect, art, Color.white, ScaleMode.StretchToFill);
+            Rect face = Inset(rect, 8f);
+            Rect shadow = face;
+            shadow.y += 1.5f;
+            Label(shadow, caption, _title, new Color(.12f, .065f, .04f));
+            Label(face, caption, _title, Gold);
+        }
+
+        private void PaintedCard(Rect rect, Color tone, bool focus = false)
+        {
+            if (focus && !_armory.LowEffects)
+                Image(Inset(rect, -10f), "Glow", new Color(1f, .69f, .19f, .64f), ScaleMode.StretchToFill);
+            Fill(rect, new Color(.15f, .09f, .06f), 9f);
+            Fill(Inset(rect, 1.3f), focus ? Gold : new Color(.64f, .51f, .38f), 8f);
+            Fill(Inset(rect, 3.4f), Color.Lerp(tone, Ink, .28f), 6f);
+            Image(new Rect(rect.x + 5f, rect.y + 4f, rect.width - 10f, rect.height * .62f),
+                "Glow", new Color(tone.r, tone.g, tone.b, .72f), ScaleMode.StretchToFill);
         }
 
         private bool WorldButton(Rect rect, string text, bool gold = false, bool enabled = true)

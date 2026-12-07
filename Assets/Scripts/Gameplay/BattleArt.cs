@@ -100,6 +100,12 @@ namespace AstralGuardians.Gameplay
             }
         }
 
+        internal void ProjectileGlint(Vector3 position, DamageType type)
+        {
+            Color tint = AttackColor(type);
+            Emit("Glow", position, tint, type == DamageType.Explosion ? .38f : .25f, .10f, .17f, Vector3.zero, 0f);
+        }
+
         internal void FrostNova(Vector3 position, float range)
         {
             Emit("FrostShot", position, new Color(.76f, .94f, 1f), .8f, 2.6f, .48f, Vector3.zero, 20f);
