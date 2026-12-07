@@ -55,6 +55,7 @@ namespace AstralGuardians.Gameplay
         private int _plannedBoosters;
         private int _clearGold;
         private int _clearGems;
+        private float _combatSeconds;
         private float _nextAutoWave;
         private int[] _equippedTowers;
         private static readonly string[] HeroNames = { "레오나", "실비아", "볼트", "아르카나" };
@@ -167,7 +168,7 @@ namespace AstralGuardians.Gameplay
                 _clearGold = previous == 0 ? 110 : 0;
                 _clearGems = Mathf.Max(0, _starsEarned - previous) * 6;
                 Campaign.SaveClear(_stageIndex, _game.CurrentLives);
-                _armory.TrackWin();
+                _armory.TrackWin(_stageIndex, _starsEarned, previous, _combatSeconds);
             });
             _game.onGameOver = new UnityEvent();
             _game.onGameOver.AddListener(CancelPlacement);
@@ -382,6 +383,7 @@ namespace AstralGuardians.Gameplay
                 return;
             }
 
+            if (_spawner.IsSpawning) _combatSeconds += Time.deltaTime;
             if (_armory.AutoWave && !_spawner.IsSpawning && _spawner.CompletedWaves > 0 &&
                 Time.unscaledTime >= _nextAutoWave)
                 _spawner.StartNextWave();

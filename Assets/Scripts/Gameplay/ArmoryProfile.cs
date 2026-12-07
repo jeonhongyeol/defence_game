@@ -145,13 +145,14 @@ namespace AstralGuardians.Gameplay
             return true;
         }
 
-        internal bool Exchange(int goldCost, int gemCost, int goldReward, int gemReward, int manuals, bool starter)
+        internal bool Exchange(int goldCost, int gemCost, int goldReward, int gemReward, int manuals, bool starter, int chests = 0)
         {
             if (Gold < goldCost || Gems < gemCost || (starter && StarterClaimed)) return false;
             _record.goldAdjustment += goldReward - goldCost;
             _record.gemAdjustment += gemReward - gemCost;
             _record.manuals += manuals;
             _record.starterClaimed |= starter;
+            _record.chests += chests;
             Save();
             return true;
         }

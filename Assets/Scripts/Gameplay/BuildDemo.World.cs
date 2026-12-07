@@ -5,7 +5,7 @@ namespace AstralGuardians.Gameplay
 {
     public sealed partial class BuildDemo
     {
-        private enum WorldPanel { None, Stage, Missions, Towers, Shop, Summon, Bestiary, Daily, Services, Mail, Profile, Prep, Patrol, Runes, Treasure, Skins, Achievements, Forge, Tech }
+        private enum WorldPanel { None, Stage, Missions, Towers, Shop, Summon, Bestiary, Daily, Services, Mail, Profile, Prep, Patrol, Runes, Treasure, Skins, Achievements, Forge, Tech, Leaderboard }
         private WorldPanel _worldPanel;
         private readonly Dictionary<int, Texture2D> _routePreviews = new();
         private static readonly Vector2[] DesertMedals =
@@ -52,6 +52,11 @@ namespace AstralGuardians.Gameplay
                 _worldPanel = WorldPanel.Daily;
             if (WorldButton(new Rect(hud.Width - 117f, 61f, 104f, 45f), "작전 본부"))
                 _worldPanel = WorldPanel.Services;
+            if (WorldButton(new Rect(hud.Width - 117f, 110f, 104f, 37f), "명예의 전당"))
+            {
+                _rankPage = 0;
+                _worldPanel = WorldPanel.Leaderboard;
+            }
             string[] tabs = { "임무", "타워", "상점", "소환", "도감", "이어서" };
             Fill(new Rect(center - 289f, hud.Height - 73f, 578f, 68f), Ink, 13f);
             for (int i = 0; i < tabs.Length; i++)

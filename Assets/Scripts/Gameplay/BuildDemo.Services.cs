@@ -42,7 +42,7 @@ namespace AstralGuardians.Gameplay
             WorldFrame(frame);
             int tab = System.Array.IndexOf(ServiceTabs, _worldPanel);
             string title = _worldPanel == WorldPanel.Prep ? $"스테이지 {_selectedStage + 1} 준비" :
-                tab >= 0 ? ServiceNames[tab] : "작전 본부";
+                _worldPanel == WorldPanel.Leaderboard ? "명예의 전당" : tab >= 0 ? ServiceNames[tab] : "작전 본부";
             var header = new Rect(frame.x + 106f, frame.y + 8f, 284f, 44f);
             Image(header, "ArmoryPlaque", Color.white, ScaleMode.StretchToFill);
             Label(header, title, _title, Gold);
@@ -72,6 +72,7 @@ namespace AstralGuardians.Gameplay
                 case WorldPanel.Achievements: DrawAchievements(body); break;
                 case WorldPanel.Forge: DrawForge(body); break;
                 case WorldPanel.Tech: DrawTech(body); break;
+                case WorldPanel.Leaderboard: DrawLeaderboard(body); break;
                 default: DrawServiceIndex(body); break;
             }
             if (!string.IsNullOrEmpty(_armoryMessage))

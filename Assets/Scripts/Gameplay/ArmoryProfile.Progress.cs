@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace AstralGuardians.Gameplay
@@ -12,6 +13,8 @@ namespace AstralGuardians.Gameplay
             public int skin, weapon;
             public int[] research = new int[4];
             public bool autoWave;
+            public int[] battleTimes = new int[100];
+            public List<string> discovered = new();
             public int shards, chests, runeMask, quickDay;
             public int[] runeRanks = new int[6];
             public long patrolTick;
@@ -97,6 +100,9 @@ namespace AstralGuardians.Gameplay
 
         private void InitializeProgress()
         {
+            if (_record.battleTimes == null || _record.battleTimes.Length != Campaign.Stages.Length)
+                _record.battleTimes = new int[Campaign.Stages.Length];
+            _record.discovered ??= new List<string>();
             if (_record.research == null || _record.research.Length != 4) _record.research = new int[4];
             if (_record.runeRanks == null || _record.runeRanks.Length != 6) _record.runeRanks = new int[6];
             if (string.IsNullOrWhiteSpace(_record.nickname)) _record.nickname = "별빛 수호자";
@@ -180,12 +186,27 @@ namespace AstralGuardians.Gameplay
             Save();
         }
 
-        internal void TrackWin()
+        internal void TrackWin(int stage, int stars, int previousStars, float combatSeconds)
         {
             ResetQuests();
             _record.questWins++;
+            int elapsed = Mathf.Max(1, Mathf.CeilToInt(combatSeconds * 10f));
+            int previous = BattleTime(stage);
+            if (stars > previousStars || (stars == previousStars && (previous == 0 || elapsed < previous)))
+                _record.battleTimes[stage] = elapsed;
             Save();
         }
+
+        internal int BattleTime(int stage) => _record.battleTimes[stage];
+
+        internal void DiscoverEnemy(string key)
+        {
+            if (_record.discovered.Contains(key)) return;
+            _record.discovered.Add(key);
+            Save();
+        }
+
+        internal bool HasDiscovered(string key) => _record.discovered.Contains(key);
 
         internal void UpdateProfile(string name, bool music, bool effects, bool notices, bool lowEffects)
         {

@@ -45,6 +45,7 @@ namespace AstralGuardians.Gameplay
             if (WorldButton(new Rect(right.x + 13f, right.y + 108f, 137f, 30f), "영웅 변경"))
             {
                 _returnToPrep = true;
+                _summonPage = SummonPage.Roster;
                 _worldPanel = WorldPanel.Summon;
             }
             if (WorldButton(new Rect(right.x + 162f, right.y + 108f, 137f, 30f), "타워 편성"))

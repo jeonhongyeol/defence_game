@@ -151,6 +151,7 @@ namespace AstralGuardians.Gameplay
                 ? BossBloomBehaviour.Artwork(vessel.bossType) ?? "Airship"
                 : ArtworkFor(currentType, art.StageIndex, isCamo);
             _sr.sprite = art.Sprite(name);
+            if (!boss) art.Profile?.DiscoverEnemy(DiscoveryKey(name, currentType));
             _sr.drawMode = SpriteDrawMode.Sliced;
             float height = boss ? (name == "Ignis" ? 1.14f : .83f) : currentType >= BloomType.Ceramic ? .63f : .50f;
             _sr.size = new Vector2(_sr.sprite.bounds.size.x * height, height);
@@ -169,6 +170,9 @@ namespace AstralGuardians.Gameplay
             _outerLayer.enabled = !boss && name == "Bloom" && currentType >= BloomType.Blue && currentType <= BloomType.Pink;
             _outerLayer.color = new Color(.42f, .68f, 1f, tint.a * .86f);
         }
+        internal static string DiscoveryKey(string artwork, BloomType type) =>
+            artwork == "Bloom" ? $"{artwork}:{type}" : artwork;
+
         internal static string ArtworkFor(BloomType type, int stage, bool camo)
         {
             if (stage >= 10 && stage < 20)
