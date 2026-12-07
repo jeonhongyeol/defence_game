@@ -435,9 +435,11 @@ namespace AstralGuardians.Gameplay
             Label(new Rect(frame.x + 16f, frame.y + 9f, 105f, 24f), $"STAGE {_stageIndex + 1}", _center, Gold);
             Label(new Rect(frame.xMax - 121f, frame.y + 9f, 105f, 24f), "보상", _center, Gold);
 
-            DrawVictoryReward(new Rect(frame.x + 17f, frame.y + 37f, 175f, 52f), "Coin", "골드", _clearGold, Gold);
-            DrawVictoryReward(new Rect(frame.xMax - 192f, frame.y + 37f, 175f, 52f), "Gem", "보석", _clearGems,
+            DrawVictoryReward(new Rect(frame.x + 17f, frame.y + 37f, 114f, 52f), "Coin", "골드", _clearGold, Gold);
+            DrawVictoryReward(new Rect(frame.x + 138f, frame.y + 37f, 114f, 52f), "Gem", "보석", _clearGems,
                 new Color(.40f, .86f, 1f));
+            DrawVictoryReward(new Rect(frame.x + 259f, frame.y + 37f, 114f, 52f), "RuneLight", "룬 조각", _clearShards,
+                new Color(.76f, .77f, 1f));
 
             var xp = new Rect(frame.x + 17f, frame.y + 96f, frame.width - 34f, 49f);
             Panel(xp, Ink, Gold);

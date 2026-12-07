@@ -69,6 +69,7 @@ namespace AstralGuardians.Gameplay
         private int _plannedBoosters;
         private int _clearGold;
         private int _clearGems;
+        private int _clearShards;
         private float _victoryAt;
         private float _combatSeconds;
         private float _openingCountdown;
@@ -187,6 +188,7 @@ namespace AstralGuardians.Gameplay
                 int previous = Campaign.Stars(_stageIndex);
                 _clearGold = previous == 0 ? 110 : 0;
                 _clearGems = Mathf.Max(0, _starsEarned - previous) * 6;
+                _clearShards = previous == 0 ? ArmoryProfile.StageShardReward(_stageIndex) : 0;
                 Campaign.SaveClear(_stageIndex, _game.CurrentLives);
                 _armory.TrackWin(_stageIndex, _starsEarned, previous, _combatSeconds);
                 _sound.SetMusic(MusicMode.World);

@@ -8,18 +8,18 @@ namespace AstralGuardians.Gameplay
         {
             WorldPanel.Profile, WorldPanel.Daily, WorldPanel.Missions, WorldPanel.Mail, WorldPanel.Leaderboard,
             WorldPanel.SeasonPass, WorldPanel.Patrol, WorldPanel.Runes, WorldPanel.Treasure, WorldPanel.Skins,
-            WorldPanel.Achievements, WorldPanel.Forge, WorldPanel.Tech, WorldPanel.Bestiary
+            WorldPanel.Achievements, WorldPanel.Forge, WorldPanel.Tech, WorldPanel.Bestiary, WorldPanel.Inventory
         };
 
         private static readonly string[] ServiceNames =
         {
             "프로필", "출석 보상", "일일 퀘스트", "우편함", "명예의 전당", "시즌 보상", "순찰 보상",
-            "별빛 룬", "보물 상자", "영웅 스킨", "업적", "대장간", "타워 연구", "침식체 도감"
+            "별빛 룬", "보물 상자", "영웅 스킨", "업적", "대장간", "타워 연구", "침식체 도감", "인벤토리"
         };
         private static readonly string[] ServiceArt =
         {
             "Leona", "QuestChest", "QuestScroll", "Mail", "CrownGold", "DailyGrand", "PatrolClock",
-            "RuneVoid", "RoyalChest", "LeonaElite", "Trophy", "Anvil", "TechStone", "SwampSlime"
+            "RuneVoid", "RoyalChest", "LeonaElite", "Trophy", "Anvil", "TechStone", "SwampSlime", "QuestChest"
         };
         private static readonly string[] Skins = { "Leona", "LeonaElite", "LeonaShadow", "LeonaSummer" };
         private static readonly string[] SkinNames = { "새벽 기사", "황금 기사", "그림자 기사", "여름 수호자" };
@@ -37,6 +37,17 @@ namespace AstralGuardians.Gameplay
         private string _nicknameMessage;
         private TouchScreenKeyboard _nicknameKeyboard;
         private bool _focusNickname;
+        private WorldPanel _inventoryReturn;
+        private WorldPanel _inventorySection;
+
+        private void OpenInventory(WorldPanel returnTo)
+        {
+            if (_inventorySection == WorldPanel.None || _inventorySection != returnTo)
+                _inventoryReturn = returnTo;
+            _inventorySection = WorldPanel.None;
+            _worldPanel = WorldPanel.Inventory;
+            _armoryMessage = null;
+        }
 
         private string CurrentHeroArt() => _armory.SelectedHero == HeroId.Leona
             ? Skins[_armory.Skin] : HeroArt[(int)_armory.SelectedHero];
@@ -54,13 +65,21 @@ namespace AstralGuardians.Gameplay
             if (WorldButton(new Rect(frame.x + 19f, frame.y + 14f, 75f, 36f), "뒤로"))
             {
                 if (_worldPanel == WorldPanel.Profile) EndNicknameEdit();
-                _worldPanel = _worldPanel is WorldPanel.Services or WorldPanel.Missions or WorldPanel.Prep
+                if (_worldPanel == _inventorySection)
+                {
+                    OpenInventory(_worldPanel);
+                    return;
+                }
+                _worldPanel = _worldPanel == WorldPanel.Inventory ? _inventoryReturn :
+                    _worldPanel is WorldPanel.Services or WorldPanel.Missions or WorldPanel.Prep
                     ? WorldPanel.None : WorldPanel.Services;
+                _armoryMessage = null;
                 return;
             }
             if (WorldButton(new Rect(frame.xMax - 47f, frame.y + 14f, 31f, 34f), "X"))
             {
                 if (_worldPanel == WorldPanel.Profile) EndNicknameEdit();
+                _inventorySection = WorldPanel.None;
                 _worldPanel = WorldPanel.None;
                 return;
             }
@@ -80,6 +99,7 @@ namespace AstralGuardians.Gameplay
                 case WorldPanel.Tech: DrawTech(body); break;
                 case WorldPanel.SeasonPass: DrawSeasonPass(body); break;
                 case WorldPanel.Leaderboard: DrawLeaderboard(body); break;
+                case WorldPanel.Inventory: DrawInventory(body); break;
                 default: DrawServiceIndex(body); break;
             }
             if (!string.IsNullOrEmpty(_armoryMessage))
@@ -133,6 +153,11 @@ namespace AstralGuardians.Gameplay
             {
                 bool daily = ServiceTabs[i] == WorldPanel.Daily && _armory.Notices && _armory.CanClaimDaily;
                 if (!ServiceTile(ServiceTileRect(body, i), ServiceNames[i], ServiceArt[i], daily)) continue;
+                if (ServiceTabs[i] == WorldPanel.Inventory)
+                {
+                    OpenInventory(WorldPanel.Services);
+                    return;
+                }
                 _worldPanel = ServiceTabs[i];
                 _armoryMessage = null;
                 _chestReveal = false;

@@ -33,7 +33,8 @@ namespace AstralGuardians.Gameplay
         internal string Nickname => _record.nickname;
         internal int TotalKills => _record.totalKills;
         internal int HighestWave => _record.highestWave;
-        internal int Shards => _record.shards;
+        private int _campaignShards;
+        internal int Shards => Mathf.Max(0, _campaignShards + _record.shards);
         internal int Chests => _record.chests;
         internal bool Music => !_record.musicOff;
         internal bool Effects => !_record.effectsOff;
@@ -41,12 +42,13 @@ namespace AstralGuardians.Gameplay
         internal bool LowEffects => _record.lowEffects;
         internal bool AutoWave => _record.autoWave;
         internal void ToggleAutoWave() { _record.autoWave = !_record.autoWave; Save(); }
-        internal int Weapon => Mathf.Clamp(_record.weapon, 0, 5);
+        internal const int MaxWeaponRank = 5;
+        internal int Weapon => Mathf.Clamp(_record.weapon, 0, MaxWeaponRank);
         internal int ForgeGold => 180 + Weapon * 100;
         internal int ForgeShards => 2 + Weapon;
         internal bool Forge()
         {
-            if (Weapon >= 5 || Gold < ForgeGold || Shards < ForgeShards) return false;
+            if (Weapon >= MaxWeaponRank || Gold < ForgeGold || Shards < ForgeShards) return false;
             _record.goldAdjustment -= ForgeGold;
             _record.shards -= ForgeShards;
             _record.weapon++;
@@ -101,6 +103,9 @@ namespace AstralGuardians.Gameplay
         internal int StagesCleared { get; private set; }
         internal int RuneSetBonus => (_record.runeMask & 63) == 63 ? 1 : 0;
 
+        internal static int StageShardReward(int stage) =>
+            (stage + 1) % Campaign.StagesPerChapter == 0 ? 4 : 2;
+
         internal const int SeasonMilestoneCount = 6;
         private static readonly int[] SeasonMilestones = { 3, 9, 18, 30, 48, 70 };
 
@@ -130,18 +135,28 @@ namespace AstralGuardians.Gameplay
             if (_record.research == null || _record.research.Length != 4) _record.research = new int[4];
             if (_record.runeRanks == null || _record.runeRanks.Length != 6) _record.runeRanks = new int[6];
             if (string.IsNullOrWhiteSpace(_record.nickname)) _record.nickname = "별빛 수호자";
-            for (int i = 0; i < Campaign.Stages.Length; i++)
-            {
-                int stars = Campaign.Stars(i);
-                if (stars > 0) StagesCleared++;
-                TotalStars += stars;
-            }
+            RefreshCampaignProgress();
             if (_record.patrolTick <= 0)
             {
                 _record.patrolTick = DateTime.UtcNow.Ticks;
                 Save();
             }
             ResetQuests();
+        }
+
+        private void RefreshCampaignProgress()
+        {
+            StagesCleared = TotalStars = _campaignShards = 0;
+            for (int i = 0; i < Campaign.Stages.Length; i++)
+            {
+                int stars = Campaign.Stars(i);
+                if (stars > 0)
+                {
+                    StagesCleared++;
+                    _campaignShards += StageShardReward(i);
+                }
+                TotalStars += stars;
+            }
         }
 
         private void ResetQuests()
@@ -214,6 +229,7 @@ namespace AstralGuardians.Gameplay
         {
             ResetQuests();
             _record.questWins++;
+            RefreshCampaignProgress();
             int elapsed = Mathf.Max(1, Mathf.CeilToInt(combatSeconds * 10f));
             int previous = BattleTime(stage);
             if (stars > previousStars || (stars == previousStars && (previous == 0 || elapsed < previous)))

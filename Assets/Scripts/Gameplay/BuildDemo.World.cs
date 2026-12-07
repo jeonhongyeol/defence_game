@@ -5,7 +5,7 @@ namespace AstralGuardians.Gameplay
 {
     public sealed partial class BuildDemo
     {
-        private enum WorldPanel { None, Stage, Missions, Towers, Shop, Summon, Bestiary, Daily, Services, Mail, Profile, Prep, Patrol, Runes, Treasure, Skins, Achievements, Forge, Tech, Leaderboard, SeasonPass }
+        private enum WorldPanel { None, Stage, Missions, Towers, Shop, Summon, Bestiary, Daily, Services, Mail, Profile, Prep, Patrol, Runes, Treasure, Skins, Achievements, Forge, Tech, Leaderboard, SeasonPass, Inventory }
         private WorldPanel _worldPanel;
         private readonly Dictionary<int, Texture2D> _routePreviews = new();
         private static readonly Vector2[] ForestMedals =
@@ -103,6 +103,8 @@ namespace AstralGuardians.Gameplay
         {
             TitlePlaque(new Rect(center - 137f, 8f, 274f, 47f), "Astral Guardians");
             DrawWallet(center - 94f, 57f);
+            if (WorldButton(new Rect(hud.Width - 172f, 11f, 94f, 32f), "인벤토리"))
+                OpenInventory(WorldPanel.None);
             if (WorldButton(new Rect(hud.Width - 72f, 11f, 59f, 32f), "메뉴"))
             {
                 _armoryMessage = null;

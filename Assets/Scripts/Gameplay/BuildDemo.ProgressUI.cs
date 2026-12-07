@@ -137,18 +137,97 @@ namespace AstralGuardians.Gameplay
             }
         }
 
+        private void DrawInventory(Rect body)
+        {
+            var equipment = new Rect(body.x + 3f, body.y, 301f, 268f);
+            var materials = new Rect(body.x + 315f, body.y, 328f, 268f);
+            WorldFrame(equipment);
+            WorldFrame(materials);
+            Label(new Rect(equipment.x, equipment.y + 8f, equipment.width, 25f), "장비와 룬", _heading, Gold);
+            Label(new Rect(materials.x, materials.y + 8f, materials.width, 25f), "강화 재료와 상자", _heading, Gold);
+
+            var weapon = new Rect(equipment.x + 13f, equipment.y + 39f, 275f, 68f);
+            PaintedCard(weapon, new Color(.81f, .48f, .20f));
+            Image(new Rect(weapon.x + 7f, weapon.y + 5f, 62f, 58f), "ForgeSword", Color.white);
+            Label(new Rect(weapon.x + 73f, weapon.y + 8f, 128f, 22f),
+                $"영웅 공용 무기 +{_armory.Weapon}", _body, Gold);
+            Label(new Rect(weapon.x + 73f, weapon.y + 33f, 128f, 21f),
+                $"장착 중 · 피해 +{_armory.Weapon}", _body, Cream);
+            if (WorldButton(new Rect(weapon.xMax - 71f, weapon.y + 18f, 63f, 31f), "강화", true))
+                OpenInventorySection(WorldPanel.Forge);
+
+            for (int i = 0; i < Runes.Length; i++)
+            {
+                int rank = _armory.RuneRank(i);
+                var slot = new Rect(equipment.x + 13f + i % 3 * 93f, equipment.y + 116f + i / 3 * 56f, 88f, 52f);
+                PaintedCard(slot, new Color(.32f, .44f, .66f), _armory.RuneBonus(i) > 0);
+                Image(new Rect(slot.x + 3f, slot.y + 8f, 33f, 36f), Runes[i], rank > 0 ? Color.white : Rim);
+                Label(new Rect(slot.x + 34f, slot.y + 6f, 51f, 18f), RuneNames[i], _center, Cream);
+                Label(new Rect(slot.x + 34f, slot.y + 24f, 51f, 20f),
+                    rank == 0 ? "미보유" : $"Lv.{rank}", _center, rank == 0 ? Rim : Gold);
+                if (Hit(slot, true))
+                {
+                    _rune = i;
+                    OpenInventorySection(WorldPanel.Runes);
+                }
+            }
+            Label(new Rect(equipment.x + 8f, equipment.y + 232f, 285f, 23f), "룬을 누르면 합성·장착 화면으로 이동합니다.", _center, Cream);
+
+            RewardCard(new Rect(materials.x + 12f, materials.y + 43f, 98f, 103f), "RuneLight", $"{_armory.Shards:N0}개");
+            RewardCard(new Rect(materials.x + 115f, materials.y + 43f, 98f, 103f), "TrainingScroll", $"{_armory.Manuals:N0}장");
+            RewardCard(new Rect(materials.x + 218f, materials.y + 43f, 98f, 103f), "RoyalChest", $"{_armory.Chests:N0}개");
+            Label(new Rect(materials.x + 12f, materials.y + 151f, 98f, 20f), "룬 조각", _center, Gold);
+            Label(new Rect(materials.x + 115f, materials.y + 151f, 98f, 20f), "타워 교본", _center, Gold);
+            Label(new Rect(materials.x + 218f, materials.y + 151f, 98f, 20f), "보물 상자", _center, Gold);
+            Label(new Rect(materials.x + 12f, materials.y + 179f, 304f, 21f),
+                "첫 클리어 +2개 · 지역 마지막 스테이지 +4개", _center, Cream);
+            if (WorldButton(new Rect(materials.x + 18f, materials.y + 213f, 138f, 36f), "순찰 보상"))
+                OpenInventorySection(WorldPanel.Patrol);
+            if (WorldButton(new Rect(materials.x + 173f, materials.y + 213f, 138f, 36f), "상자 열기", true))
+            {
+                _chestReveal = false;
+                OpenInventorySection(WorldPanel.Treasure);
+            }
+        }
+
+        private void OpenInventorySection(WorldPanel panel)
+        {
+            if (_worldPanel == WorldPanel.Inventory) _inventorySection = panel;
+            _armoryMessage = null;
+            _worldPanel = panel;
+        }
+
         private void DrawForge(Rect body)
         {
-            RewardCard(new Rect(body.x + 36f, body.y + 23f, 163f, 190f), "ForgeSword", $"현재 +{_armory.Weapon}");
-            Image(new Rect(body.center.x - 92f, body.y + 40f, 184f, 155f), "Anvil", Color.white);
-            RewardCard(new Rect(body.xMax - 199f, body.y + 23f, 163f, 190f), "ForgeSword",
-                $"강화 후 +{Mathf.Min(5, _armory.Weapon + 1)}");
-            Label(new Rect(body.x, body.y + 215f, body.width, 29f),
-                $"영웅 기본 피해 증가 · 골드 {_armory.ForgeGold} · 룬 조각 {_armory.ForgeShards}개", _center, Gold);
-            bool max = _armory.Weapon == 5;
-            if (WorldButton(new Rect(body.center.x - 103f, body.y + 255f, 206f, 45f),
-                max ? "최대 강화" : "무기 강화", true, !max))
-                _armoryMessage = _armory.Forge() ? "영웅 무기를 강화했습니다." : "강화 재료가 부족합니다.";
+            int rank = _armory.Weapon;
+            bool max = rank >= ArmoryProfile.MaxWeaponRank;
+            bool hasGold = _armory.Gold >= _armory.ForgeGold;
+            bool hasShards = _armory.Shards >= _armory.ForgeShards;
+            RewardCard(new Rect(body.x + 36f, body.y + 10f, 163f, 162f), "ForgeSword", $"현재 +{rank}");
+            Image(new Rect(body.center.x - 82f, body.y + 20f, 164f, 137f), "Anvil", Color.white);
+            RewardCard(new Rect(body.xMax - 199f, body.y + 10f, 163f, 162f), "ForgeSword",
+                max ? "최대 강화" : $"강화 후 +{rank + 1}");
+
+            Label(new Rect(body.x, body.y + 175f, body.width, 25f), max ? "공용 무기를 최대 단계까지 강화했습니다." :
+                $"영웅 기본 피해 +1 · 골드 {_armory.Gold:N0} / {_armory.ForgeGold:N0} · 룬 조각 {_armory.Shards:N0} / {_armory.ForgeShards:N0}",
+                _center, Gold);
+            if (!max && !hasShards)
+                Label(new Rect(body.x, body.y + 205f, body.width, 21f),
+                    "룬 조각은 첫 클리어, 일일 퀘스트, 순찰, 보물 상자에서 얻을 수 있습니다.", _center, Cream);
+            else if (!max && !hasGold)
+                Label(new Rect(body.x, body.y + 205f, body.width, 21f), "골드가 부족합니다.", _center, Cream);
+
+            if (WorldButton(new Rect(body.center.x - 217f, body.y + 240f, 132f, 43f), "인벤토리"))
+                OpenInventory(WorldPanel.Forge);
+            if (WorldButton(new Rect(body.center.x - 74f, body.y + 240f, 148f, 43f), "무기 강화", true,
+                !max && hasGold && hasShards) && _armory.Forge())
+                _armoryMessage = "영웅 무기를 강화했습니다.";
+            if (WorldButton(new Rect(body.center.x + 85f, body.y + 240f, 132f, 43f), "일일 퀘스트"))
+            {
+                _inventorySection = WorldPanel.None;
+                _armoryMessage = null;
+                _worldPanel = WorldPanel.Missions;
+            }
         }
 
         private void DrawTech(Rect body)
