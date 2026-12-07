@@ -32,6 +32,8 @@ namespace AstralGuardians.Gameplay
         private float _cooldown;
         private float _jammedUntil;
         private float _slowedUntil;
+        private float _boostedUntil;
+        private float _boostIntervalMultiplier = 1f;
 
         internal void Jam(float duration)
         {
@@ -51,6 +53,12 @@ namespace AstralGuardians.Gameplay
 
         private void OnDisable() => ActiveTowers.Remove(this);
 
+        internal void BoostAttacks(float intervalMultiplier, float duration)
+        {
+            _boostIntervalMultiplier = intervalMultiplier;
+            _boostedUntil = Mathf.Max(_boostedUntil, Time.time + duration);
+        }
+
         private void Update()
         {
             if (Time.timeScale == 0f || Time.time < _jammedUntil) return;
@@ -61,7 +69,7 @@ namespace AstralGuardians.Gameplay
             BloomEntity target = AcquireTarget();
             if (target != null)
             {
-                _cooldown = fireInterval;
+                _cooldown = fireInterval * (Time.time < _boostedUntil ? _boostIntervalMultiplier : 1f);
                 FireAtTarget(target);
             }
         }
@@ -92,7 +100,12 @@ namespace AstralGuardians.Gameplay
                     _ => DamageType.Sharp
                 };
 
-                proj.Launch(style, transform.position, dir, 14f, damage, pierceCount, splashRadius, attackRange, dmgType);
+                Vector3 muzzle = transform.position + dir * .28f + Vector3.up * .12f;
+                var renderer = GetComponent<SpriteRenderer>();
+                if (renderer != null) renderer.flipX = dir.x < 0f;
+                BattleArt.Active?.Attack(muzzle, target.transform.position, BattleArt.AttackColor(dmgType),
+                    archetype == TowerArchetype.Cannon);
+                proj.Launch(style, muzzle, dir, 14f, damage, pierceCount, splashRadius, attackRange, dmgType);
                 PopCount += damage;
             }
             else

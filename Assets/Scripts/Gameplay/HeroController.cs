@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using AstralGuardians.Core;
 using UnityEngine;
@@ -28,6 +27,7 @@ namespace AstralGuardians.Gameplay
         [Header("액티브 스킬 쿨타임 (초)")]
         public float skill1Cooldown = 18f;
         public float skill2Cooldown = 35f;
+        public int skill2UnlockLevel = 7;
         public float Skill1Remaining { get; private set; }
         public float Skill2Remaining { get; private set; }
 
@@ -50,6 +50,7 @@ namespace AstralGuardians.Gameplay
 
         private void Update()
         {
+            if (Time.timeScale == 0f) return;
             UpdateCooldowns();
             ApplyPassiveAura();
             HandleAutoAttack();
@@ -101,6 +102,10 @@ namespace AstralGuardians.Gameplay
             };
 
             int finalDamage = baseDamage + (currentLevel / 3);
+            if (TryGetComponent(out SpriteRenderer renderer))
+                renderer.flipX = target.transform.position.x < transform.position.x;
+            BattleArt.Active?.Attack(target.transform.position, transform.position,
+                BattleArt.AttackColor(dmgType), false);
             target.TakeDamage(finalDamage, dmgType);
             GainExperience(finalDamage * 2.5f);
         }
@@ -126,6 +131,7 @@ namespace AstralGuardians.Gameplay
             switch (heroId)
             {
                 case HeroId.Leona:
+                    BattleArt.Active?.Impact(transform.position, BattleArt.AttackColor(DamageType.Fire), attackRange * 1.15f);
                     DamageBloomsInRadius(transform.position, attackRange * 1.4f, 6 + currentLevel, DamageType.Fire);
                     break;
                 case HeroId.Silvia:
@@ -150,13 +156,15 @@ namespace AstralGuardians.Gameplay
 
         public void ActivateSkill2()
         {
-            if (Skill2Remaining > 0f || currentLevel < 7) return;
+            if (Skill2Remaining > 0f || currentLevel < skill2UnlockLevel) return;
             Skill2Remaining = skill2Cooldown;
 
             switch (heroId)
             {
                 case HeroId.Leona:
-                    StartCoroutine(BoostAllTowersRoutine(0.65f, 8f));
+                    foreach (var tower in TowerController.ActiveTowers)
+                        tower.BoostAttacks(.65f, 8f);
+                    BattleArt.Active?.Impact(transform.position, new Color(.35f, .83f, 1f), attackRange * .9f);
                     break;
                 case HeroId.Silvia:
                     DamageBloomsInRadius(Vector3.zero, 999f, 8 + currentLevel, DamageType.Sharp);
@@ -189,13 +197,6 @@ namespace AstralGuardians.Gameplay
                     bloom.TakeDamage(dmg, type);
                 }
             }
-        }
-
-        private IEnumerator BoostAllTowersRoutine(float intervalMultiplier, float duration)
-        {
-            foreach (var t in TowerController.ActiveTowers) t.fireInterval *= intervalMultiplier;
-            yield return new WaitForSeconds(duration);
-            foreach (var t in TowerController.ActiveTowers) t.fireInterval /= intervalMultiplier;
         }
 
         private BloomEntity FindTarget(bool canSeeCamo)

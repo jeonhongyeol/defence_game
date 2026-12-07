@@ -60,6 +60,20 @@ namespace AstralGuardians.Gameplay
             }
         }
 
+        internal bool OverlapsPath(Vector2 position, float clearance)
+        {
+            float limit = clearance * clearance;
+            for (int i = 1; i < _lutPoints.Count; i++)
+            {
+                Vector2 a = _lutPoints[i - 1];
+                Vector2 step = (Vector2)_lutPoints[i] - a;
+                float length = step.sqrMagnitude;
+                float t = length > 0f ? Mathf.Clamp01(Vector2.Dot(position - a, step) / length) : 0f;
+                if ((position - (a + step * t)).sqrMagnitude < limit) return true;
+            }
+            return false;
+        }
+
         public bool IsReachedEnd(float distance) => distance >= TotalPathLength;
 
         public Vector3 GetPointAtDistance(float distance)

@@ -35,9 +35,18 @@ namespace AstralGuardians.Gameplay
             _damageType = dmgType;
             _elapsed = 0f;
             _hitBlooms.Clear();
+            transform.position = origin;
+            if (BattleArt.Active != null && TryGetComponent(out SpriteRenderer renderer))
+            {
+                renderer.color = BattleArt.AttackColor(dmgType);
+                renderer.transform.localScale = new Vector3(
+                    style == ProjectileStyle.ExplosiveShell ? .54f : .72f, .34f, 1f);
+                transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+            }
 
             if (_style == ProjectileStyle.FrostNova)
             {
+                BattleArt.Active?.Impact(origin, BattleArt.AttackColor(DamageType.Frost), maxRange * .82f);
                 TriggerAreaEffect(origin, maxRange, true);
                 PoolManager.Instance.Despawn("Projectile", gameObject);
             }
@@ -97,6 +106,7 @@ namespace AstralGuardians.Gameplay
 
                     if (_style == ProjectileStyle.ExplosiveShell)
                     {
+                        BattleArt.Active?.Impact(hitPosition, BattleArt.AttackColor(DamageType.Explosion), _splashRadius);
                         TriggerAreaEffect(hitPosition, _splashRadius, false);
                         PoolManager.Instance.Despawn("Projectile", gameObject);
                         return;

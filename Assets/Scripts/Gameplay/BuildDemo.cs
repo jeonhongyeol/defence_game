@@ -5,48 +5,71 @@ using UnityEngine.SceneManagement;
 
 namespace AstralGuardians.Gameplay
 {
-    public sealed class BuildDemo : MonoBehaviour
+    public sealed partial class BuildDemo : MonoBehaviour
     {
         private static readonly Vector3[][] Routes =
         {
-            new Vector3[] { new(-5.4f, 0f), new(5.4f, 0f) },
-            new Vector3[] { new(-5.4f, -.3f), new(-2.8f, 1.05f), new(.5f, -.9f), new(5.4f, .3f) },
-            new Vector3[] { new(-5.4f, .45f), new(-2.7f, -.85f), new(.1f, .9f), new(2.8f, -.8f), new(5.4f, .4f) }
+            new Vector3[] { new(-7.55f, -.85f), new(-5.7f, -.75f), new(-4.5f, 1.35f), new(-2.45f, 2.12f),
+                new(.1f, 1.9f), new(1.45f, .72f), new(.3f, -.38f), new(-2.45f, -.45f), new(-3.2f, -1.5f),
+                new(-1.95f, -2.34f), new(.65f, -2.2f), new(2.95f, -1.65f), new(4.33f, -.45f), new(4.1f, .76f) },
+            new Vector3[] { new(-7.55f, 1.45f), new(-5.65f, 1.65f), new(-4.7f, .05f), new(-3.4f, -1.68f),
+                new(-1.1f, -2.2f), new(.58f, -1.28f), new(.15f, .1f), new(-1.15f, 1.42f), new(.7f, 2.22f),
+                new(2.6f, 1.64f), new(3.12f, .04f), new(3.64f, -.86f), new(4.54f, -.69f) },
+            new Vector3[] { new(-7.55f, -.95f), new(-5.4f, -1.67f), new(-3.5f, -.74f), new(-3.6f, .97f),
+                new(-1.85f, 2.18f), new(.55f, 1.72f), new(1.2f, .39f), new(.34f, -.62f), new(-1.48f, -1.0f),
+                new(-.65f, -2.14f), new(2.15f, -1.95f), new(3.65f, -.86f), new(4.37f, .87f) }
         };
 
         private static readonly TowerArchetype[] TowerTypes =
         {
-            TowerArchetype.Archer, TowerArchetype.Cannon, TowerArchetype.Wizard, TowerArchetype.IceMage
+            TowerArchetype.Archer, TowerArchetype.Cannon, TowerArchetype.IceMage, TowerArchetype.Wizard
         };
-        private static readonly string[] TowerNames = { "궁수", "포수", "마법사", "빙결사" };
-        private static readonly int[] TowerCosts = { 140, 190, 180, 165 };
+
+        private static readonly string[] TowerNames = { "궁수", "포수", "빙결술사", "마법사" };
+        private static readonly string[] TowerArtwork = { "Archer", "Cannon", "Ice", "Wizard" };
+        private static readonly int[] TowerCosts = { 140, 190, 165, 180 };
+        private static readonly float[] TowerRanges = { 3.4f, 3.4f, 2.65f, 3.4f };
         private static readonly Color[] TowerColors =
         {
-            new(.38f, .82f, .53f), new(1f, .63f, .30f), new(.78f, .57f, 1f), new(.39f, .86f, 1f)
+            new(.31f, .68f, .38f), new(.83f, .39f, .22f), new(.27f, .61f, .82f), new(.61f, .40f, .78f)
         };
-
+        private static readonly Vector3[] HeroPositions = { new(-.7f, .56f), new(-1.8f, .55f), new(-.7f, .56f) };
+        private static readonly Vector3[] StarterPositions = { new(-4.55f, -1.85f), new(-4.2f, 1.55f), new(-4.6f, 1.18f) };
         private static int _requestedStage = -1;
 
-        private readonly TowerController[] _towers = new TowerController[6];
-        private readonly Vector3[] _slots = new Vector3[6];
         private Camera _camera;
+        private BattleArt _art;
+        private SpriteRenderer _background;
         private GameManager _game;
         private WaveSpawner _spawner;
-        private Sprite _sprite;
+        private PathManager _path;
+        private HeroController _hero;
         private Font _font;
-        private GUIStyle _heading;
-        private GUIStyle _body;
-        private GUIStyle _button;
-        private GUIStyle _slotButton;
+        private TowerController _selectedTower;
+        private SpriteRenderer _placementPreview;
+        private SpriteRenderer _rangePreview;
         private int _stageIndex;
         private int _chapter;
-        private int _selectedSlot;
         private int _starsEarned;
+        private int _pointerId = int.MinValue;
+        private int _dragTower = -1;
+        private Vector2 _pointerStart;
+        private Vector2 _pointerPosition;
+        private bool _startedOnDock;
+        private string _notice;
+        private float _noticeUntil;
         private string _bossName;
         private bool _loading;
 
         private void Awake()
         {
+#if UNITY_ANDROID || UNITY_IOS
+            Screen.autorotateToPortrait = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.autorotateToLandscapeRight = true;
+            Screen.orientation = ScreenOrientation.AutoRotation;
+#endif
             Time.timeScale = 1f;
             _stageIndex = _requestedStage;
             _requestedStage = -1;
@@ -57,21 +80,15 @@ namespace AstralGuardians.Gameplay
             _camera.transform.position = new Vector3(0f, 0f, -10f);
             _camera.orthographic = true;
             _camera.clearFlags = CameraClearFlags.SolidColor;
-            _camera.backgroundColor = _chapter switch
-            {
-                0 => new Color(.08f, .14f, .15f),
-                1 => new Color(.11f, .12f, .23f),
-                _ => new Color(.17f, .11f, .23f)
-            };
-
+            _camera.backgroundColor = new Color(.06f, .14f, .12f);
+            _art = gameObject.AddComponent<BattleArt>();
+            _background = _art.Place("Forest", Vector3.zero, 1f, -40);
             if (_stageIndex >= 0) SetUpBattle(Campaign.Stages[_stageIndex]);
+            FrameBattlefield();
         }
 
         private void SetUpBattle(CampaignStage stage)
         {
-            _sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1),
-                new Vector2(.5f, .5f), 1f);
-
             _game = gameObject.AddComponent<GameManager>();
             _game.ConfigureStage(stage.Lives, stage.Gold, stage.Waves.Count);
             _game.onStageClear = new UnityEvent();
@@ -80,15 +97,18 @@ namespace AstralGuardians.Gameplay
                 _starsEarned = Campaign.EarnedStars(_stageIndex, _game.CurrentLives);
                 Campaign.SaveClear(_stageIndex, _game.CurrentLives);
             });
+            _game.onGameOver = new UnityEvent();
+            _game.onGameOver.AddListener(CancelPlacement);
 
             var pool = gameObject.AddComponent<PoolManager>();
-            SetUpMap(new GameObject("Enemy Path").AddComponent<PathManager>(), Routes[_chapter]);
+            SetUpMap(Routes[_chapter]);
+            SetUpHero();
 
-            var enemy = MakeMarker("Bloom Template", Vector3.zero, Vector2.one * .34f, Color.red, 1);
+            var enemy = _art.Place("Bloom", Vector3.zero, 1f, 8).gameObject;
             enemy.SetActive(false);
             enemy.AddComponent<BloomEntity>();
             pool.CreatePool("Bloom", enemy, 32);
-            var projectile = MakeMarker("Projectile Template", Vector3.zero, Vector2.one * .12f, Color.yellow, 2);
+            var projectile = _art.Place("Glow", Vector3.zero, .4f, 18).gameObject;
             projectile.SetActive(false);
             projectile.AddComponent<ProjectileEntity>();
             pool.CreatePool("Projectile", projectile, 32);
@@ -105,225 +125,256 @@ namespace AstralGuardians.Gameplay
                 _ => "글라키에스"
             });
 
-            // 정찰 구간에는 시작부터 은신 적을 탐지할 수 있는 타워를 배치합니다.
-            int starter = _chapter == 0 ? 0 : 2;
-            PlaceTower(0, starter);
-            _selectedSlot = 1;
+            var starter = _chapter == 0 ? 0 : 3;
+            PlaceTower(StarterPositions[_chapter], starter);
+            if (_stageIndex == 0)
+            {
+                ShowNotice("수호자를 길 옆 잔디로 끌어 배치하세요.");
+                _noticeUntil = Time.unscaledTime + 5f;
+            }
+            _placementPreview = _art.Place("Archer", Vector3.zero, .85f, 26);
+            _placementPreview.enabled = false;
+            _rangePreview = _art.Place("Ring", Vector3.zero, 1f, -1);
+            _rangePreview.enabled = false;
         }
 
-        private void SetUpMap(PathManager path, Vector3[] route)
+        private void SetUpMap(Vector3[] route)
         {
+            _path = new GameObject("Enemy Path").AddComponent<PathManager>();
             var points = new Transform[route.Length];
             for (int i = 0; i < route.Length; i++)
             {
                 points[i] = new GameObject($"Waypoint {i}").transform;
-                points[i].SetParent(path.transform);
+                points[i].SetParent(_path.transform);
                 points[i].position = route[i];
             }
-            path.SetWaypoints(points);
-
-            Vector3 previous = route[0];
-            const int segmentCount = 36;
-            for (int i = 1; i <= segmentCount; i++)
+            _path.SetWaypoints(points);
+            int sections = Mathf.CeilToInt(_path.TotalPathLength / .86f);
+            Sprite cobble = _art.Sprite("Stone");
+            for (int i = 0; i < sections; i++)
             {
-                Vector3 next = path.GetPointAtDistance(path.TotalPathLength * i / segmentCount);
-                Vector3 delta = next - previous;
-                var lane = MakeMarker("Lane", (previous + next) * .5f,
-                    new Vector2(delta.magnitude + .06f, .42f), new Color(.25f, .32f, .42f), -2);
-                lane.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
-                previous = next;
+                Vector3 from = _path.GetPointAtDistance(_path.TotalPathLength * i / sections);
+                Vector3 to = _path.GetPointAtDistance(_path.TotalPathLength * (i + 1) / sections);
+                Vector3 midpoint = (from + to) * .5f;
+                Vector3 delta = to - from;
+                float angle = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
+                var paving = _art.Place("Stone", midpoint, 1f, -15);
+                paving.transform.localScale = new Vector3((delta.magnitude + .085f) / cobble.bounds.size.x,
+                    .59f + (i % 3) * .025f, 1f);
+                paving.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+                paving.flipX = i % 2 == 0;
+                paving.color = Color.Lerp(Color.white, new Color(.69f, .76f, .69f), (i % 5) * .11f);
+                var shadow = _art.Shadow(midpoint, 1.12f);
+                shadow.sortingOrder = -16;
+                shadow.transform.rotation = paving.transform.rotation;
             }
-            MakeMarker("Core", route[^1], new Vector2(.44f, .88f), Color.cyan, 0);
+            _art.Place("Glow", route[^1], 2.3f, -11).color = new Color(.25f, .85f, 1f, .72f);
+            _art.Place("Core", route[^1] + Vector3.up * .08f, 1.45f, 4);
+        }
 
-            for (int i = 0; i < _slots.Length; i++)
-            {
-                _slots[i] = path.GetPointAtDistance(path.TotalPathLength * (i + 1) / (_slots.Length + 1));
-                _slots[i].y += i % 2 == 0 ? 1.05f : -1.05f;
-                MakeMarker($"Pad {i + 1}", _slots[i], Vector2.one * .73f, new Color(.34f, .41f, .53f), -1);
-            }
+        private void SetUpHero()
+        {
+            Vector3 position = HeroPositions[_chapter];
+            var renderer = _art.Place("Leona", position, 1.12f, 13);
+            _art.Shadow(position + Vector3.down * .43f, 1.05f, renderer.transform);
+            _hero = renderer.gameObject.AddComponent<HeroController>();
+            _hero.attackRange = 3.5f;
+            _hero.skill1Cooldown = 14f;
+            _hero.skill2Cooldown = 24f;
+            _hero.skill2UnlockLevel = 3;
+            _hero.xpToNextLevel = 20f;
         }
 
         private void Update()
         {
-            _camera.orthographicSize = Mathf.Max(4.6f, 6.4f / _camera.aspect);
-        }
-
-        private void OnDestroy()
-        {
-            Time.timeScale = 1f;
-            if (_sprite != null) Destroy(_sprite);
-        }
-
-        private void OnGUI()
-        {
-            if (_loading) return;
-            if (_heading == null) CreateStyles();
-
-            Rect safe = Screen.safeArea;
-            float scale = Mathf.Min(safe.width / 390f, safe.height / 468f);
-            if (scale <= 0f) return;
-            Vector2 origin = new(safe.xMin, Screen.height - safe.yMax);
-            Vector2 size = safe.size / scale;
-            Matrix4x4 previousMatrix = GUI.matrix;
-            GUI.matrix = Matrix4x4.TRS(origin, Quaternion.identity, new Vector3(scale, scale, 1f));
-
-            float width = Mathf.Min(size.x - 20f, 520f);
-            float left = (size.x - width) * .5f;
-            if (_stageIndex < 0)
-                DrawStageSelect(left, (size.y - 434f) * .5f, width);
-            else if (_game.IsFinished)
-                DrawResult(left, (size.y - 246f) * .5f, width);
-            else
-                DrawBattle(left, width, size.y, origin, scale);
-
-            GUI.matrix = previousMatrix;
-        }
-
-        private void DrawStageSelect(float left, float top, float width)
-        {
-            GUI.Box(new Rect(left, top, width, 434f), GUIContent.none);
-            float x = left + 12f;
-            float inner = width - 24f;
-            GUI.Label(new Rect(x, top + 12f, inner, 40f), "아스트랄 가디언즈", _heading);
-
-            float tabWidth = (inner - 8f) / Campaign.Chapters.Length;
-            for (int chapter = 0; chapter < Campaign.Chapters.Length; chapter++)
+            FrameBattlefield();
+            if (_stageIndex < 0 || _loading) return;
+            if (_game.IsFinished || _game.IsPaused)
             {
-                GUI.enabled = chapter != _chapter;
-                if (GUI.Button(new Rect(x + (tabWidth + 4f) * chapter, top + 57f, tabWidth, 40f),
-                    Campaign.Chapters[chapter], _button))
-                    _chapter = chapter;
-            }
-
-            int unlocked = Campaign.LastUnlocked;
-            for (int i = 0; i < Campaign.StagesPerChapter; i++)
-            {
-                int index = _chapter * Campaign.StagesPerChapter + i;
-                CampaignStage stage = Campaign.Stages[index];
-                int stars = Campaign.Stars(index);
-                string progress = index > unlocked ? "잠김" : stars > 0 ? $"별 {stars}/3" : "도전";
-                float y = top + 106f + i * 104f;
-
-                GUI.enabled = index <= unlocked;
-                if (GUI.Button(new Rect(x, y, inner, 38f),
-                    $"{index + 1}. {stage.Title}   ·   {stage.Waves.Count} 웨이브   ·   {progress}", _button))
-                    OpenStage(index);
-                GUI.enabled = true;
-                GUI.Label(new Rect(x + 5f, y + 41f, inner - 10f, 58f), stage.Briefing, _body);
-            }
-        }
-
-        private void DrawBattle(float left, float width, float height, Vector2 origin, float scale)
-        {
-            float x = left + 10f;
-            float inner = width - 20f;
-            GUI.Box(new Rect(left, 8f, width, 126f), GUIContent.none);
-            GUI.Label(new Rect(x, 12f, inner, 30f), $"{_stageIndex + 1}. {Campaign.Stages[_stageIndex].Title}", _heading);
-            int wave = _spawner.IsSpawning ? _game.CurrentWave : _spawner.CompletedWaves;
-            GUI.Label(new Rect(x, 45f, inner, 22f),
-                $"웨이브 {wave}/{_game.TotalWaves}   코어 {_game.CurrentLives}   골드 {_game.CurrentGold}", _body);
-
-            GUI.enabled = !_spawner.IsSpawning && !_game.IsPaused;
-            if (GUI.Button(new Rect(x, 77f, 112f, 44f), _spawner.IsSpawning ? "전투 중" : "웨이브 시작", _button))
-                _spawner.StartNextWave();
-            GUI.enabled = !_game.IsPaused;
-            if (GUI.Button(new Rect(x + 118f, 77f, 47f, 44f), _game.IsFastForward ? "2×" : "1×", _button))
-                _game.ToggleFastForward();
-            GUI.enabled = true;
-            if (GUI.Button(new Rect(x + 171f, 77f, 83f, 44f), _game.IsPaused ? "계속" : "일시정지", _button))
-                _game.SetPaused(!_game.IsPaused);
-            if (GUI.Button(new Rect(x + inner - 68f, 77f, 68f, 44f), "작전실", _button))
-                OpenStage(-1);
-
-            if (_spawner.IsSpawning)
-            {
-                string message = _bossName == null ? "코어에 도달하기 전에 적을 막으세요." : $"{_bossName} 출현 · 코어 도달 시 패배";
-                GUI.Box(new Rect(left, height - 54f, width, 44f), GUIContent.none);
-                GUI.Label(new Rect(x, height - 47f, inner, 32f), message, _body);
+                CancelPlacement();
                 return;
             }
 
-            GUI.enabled = !_game.IsPaused;
-            for (int i = 0; i < _slots.Length; i++)
-            {
-                Vector3 screen = _camera.WorldToScreenPoint(_slots[i]);
-                float sx = (screen.x - origin.x) / scale;
-                float sy = (Screen.height - screen.y - origin.y) / scale;
-                GUI.backgroundColor = i == _selectedSlot ? Color.cyan : Color.white;
-                if (GUI.Button(new Rect(sx - 17f, sy - 17f, 34f, 34f), (i + 1).ToString(), _slotButton))
-                    _selectedSlot = i;
-            }
-            GUI.backgroundColor = Color.white;
-            DrawWorkshop(left, width, height);
-            GUI.enabled = true;
+            ReadPlacementPointer();
+            UpdatePlacementPreview();
         }
 
-        private void DrawWorkshop(float left, float width, float height)
+        private void FrameBattlefield()
         {
-            float x = left + 10f;
-            float inner = width - 20f;
-            float top = height - 107f;
-            GUI.Box(new Rect(left, top, width, 99f), GUIContent.none);
-            TowerController tower = _towers[_selectedSlot];
-            if (tower == null)
+            _camera.orthographicSize = Mathf.Max(3.8f, 7.75f / Mathf.Max(.1f, _camera.aspect));
+            float height = _camera.orthographicSize * 2f;
+            float width = height * _camera.aspect;
+            float fit = Mathf.Max(height, width / _background.sprite.bounds.size.x);
+            _background.transform.localScale = Vector3.one * fit;
+            _background.color = _chapter switch
             {
-                GUI.Label(new Rect(x, top + 8f, inner, 25f), $"{_selectedSlot + 1}번 자리 · 타워 설치", _body);
-                float buttonWidth = (inner - 12f) / TowerTypes.Length;
-                for (int i = 0; i < TowerTypes.Length; i++)
+                1 => new Color(.77f, .92f, 1f),
+                2 => new Color(.87f, .82f, 1f),
+                _ => Color.white
+            };
+        }
+
+        private void ReadPlacementPointer()
+        {
+            if (Input.touchCount > 0)
+            {
+                for (int i = 0; i < Input.touchCount; i++)
                 {
-                    GUI.enabled = !_game.IsPaused && _game.CurrentGold >= TowerCosts[i];
-                    if (GUI.Button(new Rect(x + (buttonWidth + 4f) * i, top + 38f, buttonWidth, 46f),
-                        $"{TowerNames[i]} {TowerCosts[i]}", _button) && _game.TrySpendGold(TowerCosts[i]))
-                        PlaceTower(_selectedSlot, i);
+                    Touch touch = Input.GetTouch(i);
+                    if (touch.phase == TouchPhase.Began && _pointerId == int.MinValue)
+                        BeginPointer(touch.fingerId, touch.position);
+                    if (_pointerId != touch.fingerId) continue;
+
+                    _pointerPosition = touch.position;
+                    if (touch.phase == TouchPhase.Ended) ReleasePointer(touch.position);
+                    else if (touch.phase == TouchPhase.Canceled) CancelPlacement();
                 }
                 return;
             }
 
-            string towerName = TowerNames[System.Array.IndexOf(TowerTypes, tower.archetype)];
-            GUI.Label(new Rect(x, top + 8f, inner, 25f),
-                $"{_selectedSlot + 1}번 {towerName} · 피해 {tower.damage} · 공격 간격 {tower.fireInterval:0.00}초", _body);
-            float upgradeWidth = (inner - 12f) / 4f;
-            for (int path = 0; path < 3; path++)
-            {
-                int cost = tower.nextUpgradeCosts[path];
-                string stat = path == 0 ? "화력" : path == 1 ? "연사" : "사거리";
-                bool locked = tower.IsPathLocked(path);
-                GUI.enabled = !_game.IsPaused && !locked && _game.CurrentGold >= cost;
-                if (GUI.Button(new Rect(x + (upgradeWidth + 4f) * path, top + 38f, upgradeWidth, 46f),
-                    locked ? $"{stat} 잠김" : $"{stat} {cost}", _button))
-                    tower.TryUpgradePath(path);
-            }
-            GUI.enabled = !_game.IsPaused;
-            if (GUI.Button(new Rect(x + (upgradeWidth + 4f) * 3, top + 38f, upgradeWidth, 46f),
-                $"판매 {tower.GetSellRefund()}", _button))
-            {
-                tower.SellTower();
-                _towers[_selectedSlot] = null;
-            }
+            if (_pointerId >= 0) CancelPlacement();
+            if (Input.GetMouseButtonDown(0)) BeginPointer(-1, Input.mousePosition);
+            if (_pointerId != -1) return;
+            _pointerPosition = Input.mousePosition;
+            if (Input.GetMouseButtonUp(0)) ReleasePointer(_pointerPosition);
         }
 
-        private void DrawResult(float left, float top, float width)
+        private void BeginPointer(int id, Vector2 screen)
         {
-            bool cleared = _game.IsStageClear;
-            bool hasNext = cleared && _stageIndex + 1 < Campaign.Stages.Length;
-            GUI.Box(new Rect(left, top, width, 246f), GUIContent.none);
-            float x = left + 14f;
-            float inner = width - 28f;
-            string title = !cleared ? "방어선 붕괴" : hasNext ? "스테이지 클리어" : "캠페인 완료";
-            GUI.Label(new Rect(x, top + 12f, inner, 36f), title, _heading);
-            string result = cleared ? $"별 {_starsEarned}/3   ·   코어 {_game.CurrentLives}/{Campaign.Stages[_stageIndex].Lives}"
-                : $"완료한 웨이브 {_spawner.CompletedWaves}/{_game.TotalWaves}";
-            GUI.Label(new Rect(x, top + 55f, inner, 24f), result, _body);
-            string story = cleared ? Campaign.Stages[_stageIndex].Debrief : "코어가 무너졌습니다. 다시 도전해 타워 배치와 강화 순서를 바꿔 보세요.";
-            GUI.Label(new Rect(x, top + 86f, inner, 80f), story, _body);
+            var layout = new BattleLayout(Screen.safeArea);
+            Vector2 hud = layout.ToHud(screen);
+            int dockTower = layout.TowerAt(hud);
+            if (dockTower >= 0)
+            {
+                if (_game.CurrentGold < TowerCosts[dockTower])
+                {
+                    CancelPlacement();
+                    _selectedTower = null;
+                    ShowNotice("골드가 부족합니다.");
+                    return;
+                }
+                _startedOnDock = true;
+                _dragTower = dockTower;
+                _selectedTower = null;
+            }
+            else
+            {
+                if (layout.BlocksField(hud) || WorkshopRect(layout).Contains(hud)) return;
+                _startedOnDock = false;
+            }
 
-            float buttonWidth = (inner - 8f) / 2f;
-            if (GUI.Button(new Rect(x, top + 184f, buttonWidth, 44f), "작전실", _button))
-                OpenStage(-1);
-            if (GUI.Button(new Rect(x + buttonWidth + 8f, top + 184f, buttonWidth, 44f),
-                hasNext ? "다음 스테이지" : "다시 도전", _button))
-                OpenStage(hasNext ? _stageIndex + 1 : _stageIndex);
+            _pointerId = id;
+            _noticeUntil = 0f;
+            _pointerStart = screen;
+            _pointerPosition = screen;
         }
+
+        private void ReleasePointer(Vector2 screen)
+        {
+            var layout = new BattleLayout(Screen.safeArea);
+            Vector2 hud = layout.ToHud(screen);
+            float move = (screen - _pointerStart).magnitude / layout.Scale;
+            int tower = _dragTower;
+            _pointerId = int.MinValue;
+            if (_startedOnDock && move < 10f && layout.TowerAt(hud) == tower) return;
+
+            if (layout.BlocksField(hud) || WorkshopRect(layout).Contains(hud))
+            {
+                CancelPlacement();
+                return;
+            }
+
+            Vector3 world = WorldPoint(screen);
+            if (tower >= 0)
+            {
+                bool valid = CanPlace(world);
+                if (valid && _game.TrySpendGold(TowerCosts[tower]))
+                {
+                    PlaceTower(world, tower);
+                    _art.Impact(world, new Color(.38f, .96f, .67f), .52f);
+                }
+                else ShowNotice(valid ? "골드가 부족합니다." : "길과 수호자를 피해 배치하세요.");
+            }
+            else if (move < 12f)
+            {
+                _selectedTower = null;
+                float nearest = .72f * .72f;
+                foreach (var candidate in TowerController.ActiveTowers)
+                {
+                    float distance = (candidate.transform.position - world).sqrMagnitude;
+                    if (distance > nearest) continue;
+                    nearest = distance;
+                    _selectedTower = candidate;
+                }
+            }
+
+            CancelPlacement();
+        }
+
+        private void UpdatePlacementPreview()
+        {
+            var layout = new BattleLayout(Screen.safeArea);
+            Vector2 hud = layout.ToHud(_pointerPosition);
+            bool show = _dragTower >= 0 && _pointerId != int.MinValue &&
+                !layout.BlocksField(hud) && !WorkshopRect(layout).Contains(hud);
+            _placementPreview.enabled = show;
+            _rangePreview.enabled = show || _selectedTower != null;
+            if (show)
+            {
+                Vector3 position = WorldPoint(_pointerPosition);
+                bool valid = CanPlace(position) && _game.CurrentGold >= TowerCosts[_dragTower];
+                _placementPreview.sprite = _art.Sprite(TowerArtwork[_dragTower]);
+                _placementPreview.transform.position = position;
+                _placementPreview.color = valid ? new Color(.64f, 1f, .8f, .86f) : new Color(1f, .42f, .33f, .78f);
+                SetRange(position, TowerRanges[_dragTower], _placementPreview.color);
+            }
+            else if (_selectedTower != null)
+                SetRange(_selectedTower.transform.position, _selectedTower.attackRange, new Color(.56f, .95f, 1f, .72f));
+        }
+
+        private void SetRange(Vector3 position, float range, Color color)
+        {
+            _rangePreview.transform.position = position;
+            _rangePreview.transform.localScale = Vector3.one * (range * 2.5f);
+            _rangePreview.color = color;
+        }
+
+        private Vector3 WorldPoint(Vector2 screen)
+        {
+            Vector3 point = _camera.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -_camera.transform.position.z));
+            point.z = 0f;
+            return point;
+        }
+
+        private bool CanPlace(Vector3 position)
+        {
+            if (position.x < -6.95f || position.x > 4.8f || Mathf.Abs(position.y) > 2.96f) return false;
+            if (_path.OverlapsPath(position, .72f) || (position - HeroPositions[_chapter]).sqrMagnitude < .85f * .85f) return false;
+            foreach (var tower in TowerController.ActiveTowers)
+                if ((position - tower.transform.position).sqrMagnitude < .77f * .77f) return false;
+            return true;
+        }
+
+        private void CancelPlacement()
+        {
+            _pointerId = int.MinValue;
+            _dragTower = -1;
+            if (_placementPreview != null) _placementPreview.enabled = false;
+            if (_rangePreview != null) _rangePreview.enabled = false;
+        }
+
+        private void ShowNotice(string notice)
+        {
+            _notice = notice;
+            _noticeUntil = Time.unscaledTime + 2.2f;
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) CancelPlacement();
+        }
+
+        private void OnDestroy() => Time.timeScale = 1f;
 
         private void OpenStage(int index)
         {
@@ -334,41 +385,20 @@ namespace AstralGuardians.Gameplay
             SceneManager.LoadScene(gameObject.scene.buildIndex);
         }
 
-        private void PlaceTower(int slot, int type)
+        private void PlaceTower(Vector3 position, int type)
         {
-            var marker = MakeMarker(TowerNames[type], _slots[slot], Vector2.one * .57f, TowerColors[type], 0);
-            marker.SetActive(false);
-            var tower = marker.AddComponent<TowerController>();
+            var actor = _art.Place(TowerArtwork[type], position, .89f, 12);
+            _art.Shadow(position + Vector3.down * .35f, .9f, actor.transform);
+            actor.gameObject.SetActive(false);
+            var tower = actor.gameObject.AddComponent<TowerController>();
             tower.archetype = TowerTypes[type];
             tower.baseCost = TowerCosts[type];
             tower.canDetectCamo = tower.archetype == TowerArchetype.Wizard;
             tower.damage = tower.archetype == TowerArchetype.Cannon ? 5 : 3;
             tower.fireInterval = tower.archetype == TowerArchetype.Cannon ? 1.25f : .76f;
-            tower.attackRange = tower.archetype == TowerArchetype.IceMage ? 2.65f : 3.4f;
+            tower.attackRange = TowerRanges[type];
             tower.nextUpgradeCosts = new[] { 115, 100, 105 };
-            marker.SetActive(true);
-            _towers[slot] = tower;
-        }
-
-        private GameObject MakeMarker(string label, Vector3 position, Vector2 size, Color color, int order)
-        {
-            var marker = new GameObject(label);
-            marker.transform.position = position;
-            var renderer = marker.AddComponent<SpriteRenderer>();
-            renderer.sprite = _sprite;
-            renderer.drawMode = SpriteDrawMode.Sliced;
-            renderer.size = size;
-            renderer.color = color;
-            renderer.sortingOrder = order;
-            return marker;
-        }
-
-        private void CreateStyles()
-        {
-            _heading = new GUIStyle(GUI.skin.label) { font = _font, fontSize = 23 };
-            _body = new GUIStyle(GUI.skin.label) { font = _font, fontSize = 14, wordWrap = true };
-            _button = new GUIStyle(GUI.skin.button) { font = _font, fontSize = 13 };
-            _slotButton = new GUIStyle(_button) { fontSize = 15 };
+            actor.gameObject.SetActive(true);
         }
     }
 }

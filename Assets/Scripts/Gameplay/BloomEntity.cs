@@ -19,10 +19,20 @@ namespace AstralGuardians.Gameplay
         public float DistanceTravelled { get; private set; }
 
         private SpriteRenderer _sr;
+        private SpriteRenderer _outerLayer;
         private float _slowMultiplier = 1f;
         private float _slowTimer = 0f;
 
-        private void Awake() => _sr = GetComponent<SpriteRenderer>();
+        private void Awake()
+        {
+            _sr = GetComponent<SpriteRenderer>();
+            if (BattleArt.Active != null && _sr != null)
+            {
+                _outerLayer = BattleArt.Active.Place("Bloom", transform.position, .5f, 7, transform);
+                _outerLayer.transform.localPosition = new Vector3(-.065f, -.03f);
+                BattleArt.Active.Shadow(transform.position + Vector3.down * .2f, .58f, transform);
+            }
+        }
         private void OnEnable() => ActiveBlooms.Add(this);
         private void OnDisable() => ActiveBlooms.Remove(this);
 
@@ -35,6 +45,8 @@ namespace AstralGuardians.Gameplay
             _slowMultiplier = 1f;
             _slowTimer = 0f;
             ApplyStats(type);
+            if (PathManager.Instance != null)
+                transform.position = PathManager.Instance.GetPointAtDistance(startDist);
         }
 
         private void Update()
@@ -75,6 +87,8 @@ namespace AstralGuardians.Gameplay
 
             if (currentHp <= 0)
             {
+                BattleArt.Active?.Impact(transform.position, _sr != null ? _sr.color : Color.white,
+                    currentType == BloomType.Moab ? .75f : .27f);
                 PoolManager.Instance.Spawn("PopEffect", transform.position, Quaternion.identity);
                 if (currentType == BloomType.Red)
                 {
@@ -119,6 +133,41 @@ namespace AstralGuardians.Gameplay
                 case BloomType.Ceramic: currentHp = 10;  moveSpeed = 4.5f; _sr.color = new Color(0.75f, 0.45f, 0.2f); break;
                 case BloomType.Moab:    currentHp = 200; moveSpeed = 1.4f; _sr.color = new Color(0.2f, 0.6f, 1f); break;
             }
+            RefreshArtwork(false);
+        }
+
+        internal void RefreshArtwork(bool boss)
+        {
+            BattleArt art = BattleArt.Active;
+            if (art == null || _sr == null) return;
+
+            Color tint = _sr.color;
+            string name = currentType switch
+            {
+                BloomType.Lead => "Armored",
+                BloomType.Ceramic => "Ceramic",
+                BloomType.Moab => "Cluster",
+                _ => "Bloom"
+            };
+            if (boss) name = "Airship";
+            _sr.sprite = art.Sprite(name);
+            _sr.drawMode = SpriteDrawMode.Sliced;
+            float height = boss ? .83f : currentType >= BloomType.Ceramic ? .63f : .50f;
+            _sr.size = new Vector2(_sr.sprite.bounds.size.x * height, height);
+            tint = name == "Bloom" ? Color.Lerp(tint, Color.white, .32f) : Color.white;
+            if (boss && TryGetComponent(out BossBloomBehaviour behaviour))
+                tint = behaviour.bossType switch
+                {
+                    BossType.Vortex => new Color(.83f, .78f, 1f),
+                    BossType.Glacies => new Color(.61f, .88f, 1f),
+                    _ => Color.white
+                };
+            if (isCamo) tint.a = .63f;
+            _sr.color = tint;
+            if (_outerLayer == null) return;
+
+            _outerLayer.enabled = !boss && currentType >= BloomType.Blue && currentType <= BloomType.Pink;
+            _outerLayer.color = new Color(.42f, .68f, 1f, tint.a * .86f);
         }
     }
 }

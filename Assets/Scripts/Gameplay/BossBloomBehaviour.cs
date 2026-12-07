@@ -35,6 +35,8 @@ namespace AstralGuardians.Gameplay
 
             transform.localScale = _originalScale * 1.85f;
             _bloom.moveSpeed = type == BossType.Vortex ? 1.35f : 0.9f;
+            _bloom.RefreshArtwork(true);
+            BattleArt.Active?.Impact(transform.position, new Color(.97f, .49f, .16f), .75f);
         }
 
         private void OnDisable()
