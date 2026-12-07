@@ -122,7 +122,9 @@ namespace AstralGuardians.Gameplay
                 _requestedPreparation = -1;
                 _worldPanel = WorldPanel.Prep;
             }
-            _chapter = !_openedHome && _stageIndex < 0 ? 0 : _selectedStage / Campaign.StagesPerChapter;
+            bool firstLaunch = !_openedHome && _stageIndex < 0;
+            _chapter = firstLaunch ? 0 : _selectedStage / Campaign.StagesPerChapter;
+            if (firstLaunch) ShowLaunchSplash();
             _openedHome = true;
             _font = Resources.Load<Font>("CampaignSans");
             _armory = new ArmoryProfile();
@@ -359,6 +361,8 @@ namespace AstralGuardians.Gameplay
             FrameBattlefield();
             AnimateScenery();
             if (_loading) return;
+            if (Input.GetKeyDown(KeyCode.F12)) RequestCapture();
+            if (LaunchSplashVisible) return;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (_dialog != ScreenDialog.None) CloseDialog();

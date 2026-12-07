@@ -56,6 +56,11 @@ namespace AstralGuardians.Gameplay
             if (_heading == null) CreateHudStyles();
 
             var hud = new BattleLayout(Screen.safeArea);
+            if (LaunchSplashVisible)
+            {
+                DrawLaunchSplash(hud);
+                return;
+            }
             Matrix4x4 previousMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(hud.Origin, Quaternion.identity, new Vector3(hud.Scale, hud.Scale, 1f));
             bool previousEnabled = GUI.enabled;
@@ -78,6 +83,7 @@ namespace AstralGuardians.Gameplay
             }
             GUI.enabled = previousEnabled;
             if (modal) DrawDialog(hud);
+            DrawCaptureNotice(hud);
             GUI.matrix = previousMatrix;
         }
 

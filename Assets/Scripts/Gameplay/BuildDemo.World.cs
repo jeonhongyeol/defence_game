@@ -75,6 +75,10 @@ namespace AstralGuardians.Gameplay
                 _worldPanel = WorldPanel.Profile;
             if (WorldButton(new Rect(11f, 53f, 89f, 36f), "출석 보상", _armory.Notices && _armory.CanClaimDaily))
                 _worldPanel = WorldPanel.Daily;
+            if (!_capturePending && WorldButton(new Rect(108f, 12f, 80f, 34f), "캡처"))
+                RequestCapture();
+            if (!_capturePending && WorldButton(new Rect(108f, 53f, 80f, 36f), "시작 화면"))
+                ShowLaunchSplash();
             if (WorldButton(new Rect(hud.Width - 115f, 12f, 104f, 34f), "작전 본부"))
                 _worldPanel = WorldPanel.Services;
             if (WorldButton(new Rect(hud.Width - 115f, 53f, 104f, 36f), "명예의 전당"))
