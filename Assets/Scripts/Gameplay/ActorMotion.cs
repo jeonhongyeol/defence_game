@@ -24,10 +24,16 @@ namespace AstralGuardians.Gameplay
 
         internal void AttackToward(Vector3 position, bool sword = false)
         {
-            _direction = (position - transform.position).normalized;
-            _renderer.flipX = _direction.x < 0f;
+            FaceToward(position);
             _attackAt = Time.time;
             _sword = sword;
+        }
+
+        internal void FaceToward(Vector3 position)
+        {
+            _direction = (position - transform.position).normalized;
+            if (_renderer != null && Mathf.Abs(_direction.x) > .001f)
+                _renderer.flipX = _direction.x < 0f;
         }
 
         private void LateUpdate()

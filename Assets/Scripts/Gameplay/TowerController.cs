@@ -35,6 +35,14 @@ namespace AstralGuardians.Gameplay
         private float _boostedUntil;
         private float _boostIntervalMultiplier = 1f;
 
+        private DamageType AttackType => archetype switch
+        {
+            TowerArchetype.Cannon => DamageType.Explosion,
+            TowerArchetype.IceMage => DamageType.Frost,
+            TowerArchetype.Wizard => DamageType.Magic,
+            _ => DamageType.Sharp
+        };
+
         internal void Jam(float duration)
         {
             _jammedUntil = Mathf.Max(_jammedUntil, Time.time + duration);
@@ -76,11 +84,19 @@ namespace AstralGuardians.Gameplay
 
         private void FireAtTarget(BloomEntity target)
         {
-            Vector3 dir = (target.transform.position - transform.position).normalized;
+            DamageType type = AttackType;
+            Vector3 targetPosition = target.transform.position;
+            Vector3 direction = (targetPosition - transform.position).normalized;
+            Vector3 muzzle = type == DamageType.Frost ? transform.position :
+                transform.position + direction * .28f + Vector3.up * .12f;
             GameObject projObj = PoolManager.Instance != null
-                ? PoolManager.Instance.Spawn("Projectile", transform.position, Quaternion.identity)
+                ? PoolManager.Instance.Spawn("Projectile", muzzle, Quaternion.identity)
                 : null;
 
+            if (TryGetComponent(out ActorMotion motion)) motion.AttackToward(targetPosition);
+            else if (TryGetComponent(out SpriteRenderer renderer)) renderer.flipX = direction.x < 0f;
+            BattleArt.Active?.Attack(muzzle, targetPosition, BattleArt.AttackColor(type), archetype == TowerArchetype.Cannon);
+            BattleArt.Active?.Sound?.Play(BattleSound.CueFor(type), muzzle.x);
             if (projObj != null && projObj.TryGetComponent(out ProjectileEntity proj))
             {
                 ProjectileStyle style = archetype switch
@@ -92,30 +108,15 @@ namespace AstralGuardians.Gameplay
                     _ => ProjectileStyle.StraightPierce
                 };
 
-                DamageType dmgType = archetype switch
-                {
-                    TowerArchetype.Cannon => DamageType.Explosion,
-                    TowerArchetype.IceMage => DamageType.Frost,
-                    TowerArchetype.Wizard => DamageType.Magic,
-                    _ => DamageType.Sharp
-                };
-
-                Vector3 muzzle = transform.position + dir * .28f + Vector3.up * .12f;
-                var renderer = GetComponent<SpriteRenderer>();
-                if (TryGetComponent(out ActorMotion motion)) motion.AttackToward(target.transform.position);
-                else if (renderer != null) renderer.flipX = dir.x < 0f;
-                BattleArt.Active?.Attack(muzzle, target.transform.position, BattleArt.AttackColor(dmgType),
-                    archetype == TowerArchetype.Cannon);
-                BattleArt.Active?.Sound?.Play(BattleSound.CueFor(dmgType), muzzle.x);
-                proj.Launch(style, muzzle, dir, 14f, damage, pierceCount, splashRadius, attackRange, dmgType);
-                PopCount += damage;
+                proj.Launch(style, muzzle, targetPosition - muzzle, 14f, damage, pierceCount, splashRadius,
+                    attackRange, type, target, canDetectCamo);
             }
             else
             {
-                // 투사체 프리팹 미연결 시에도 즉시 타격 동작 보장
-                target.TakeDamage(damage, DamageType.Magic);
-                PopCount += damage;
+                if (projObj != null) PoolManager.Instance.Despawn("Projectile", projObj);
+                target.TakeDamage(damage, type);
             }
+            PopCount += damage;
         }
 
         public bool IsPathLocked(int pathIndex)
@@ -198,8 +199,8 @@ namespace AstralGuardians.Gameplay
 
             foreach (var bloom in BloomEntity.ActiveBlooms)
             {
-                if (bloom.isCamo && !canDetectCamo) continue;
-                float dist = Vector3.Distance(transform.position, bloom.transform.position);
+                if (!bloom.CanBeTargeted(AttackType, canDetectCamo)) continue;
+                float dist = bloom.DistanceToEdge(transform.position);
                 if (dist > attackRange) continue;
 
                 float score = Priority switch

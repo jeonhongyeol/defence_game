@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace AstralGuardians.Gameplay
 {
-    public enum ProjectileStyle { StraightPierce, CurvedBoomerang, ExplosiveShell, FrostNova }
+    public enum ProjectileStyle { StraightPierce, CurvedBoomerang, ExplosiveShell, FrostNova, FierySword }
 
     public class ProjectileEntity : MonoBehaviour
     {
@@ -19,21 +19,32 @@ namespace AstralGuardians.Gameplay
         private DamageType _damageType;
         private float _elapsed;
         private float _nextGlint;
+        private float _distanceTravelled;
+        private BloomEntity _target;
+        private int _targetVersion;
+        private bool _canSeeCamo;
+        private HeroController _swordOwner;
 
         private readonly HashSet<BloomEntity> _hitBlooms = new();
         private readonly List<BloomEntity> _buffer = new();
 
-        public void Launch(ProjectileStyle style, Vector3 origin, Vector3 dir, float speed, int damage, int pierce, float splashRadius, float maxRange, DamageType dmgType)
+        public void Launch(ProjectileStyle style, Vector3 origin, Vector3 dir, float speed, int damage, int pierce,
+            float splashRadius, float maxRange, DamageType dmgType, BloomEntity target = null, bool canSeeCamo = true)
         {
             _style = style;
             _origin = origin;
-            _direction = dir.normalized;
+            _direction = dir.sqrMagnitude > .0001f ? dir.normalized : Vector3.right;
             _speed = speed;
             _damage = damage;
             _remainingPierce = pierce;
             _splashRadius = splashRadius;
             _maxRange = maxRange;
             _damageType = dmgType;
+            _distanceTravelled = 0f;
+            _target = target;
+            _targetVersion = target != null ? target.SpawnVersion : 0;
+            _canSeeCamo = canSeeCamo;
+            _swordOwner = null;
             _elapsed = 0f;
             _nextGlint = 0f;
             _hitBlooms.Clear();
@@ -45,13 +56,14 @@ namespace AstralGuardians.Gameplay
                     DamageType.Explosion => "ShellShot",
                     DamageType.Magic => "ArcaneShot",
                     DamageType.Frost => "FrostShot",
+                    DamageType.Fire => "ForgeSword",
                     _ => "ArrowShot"
                 };
                 renderer.sprite = BattleArt.Active.Sprite(artwork);
                 renderer.color = Color.white;
-                float width = style == ProjectileStyle.ExplosiveShell ? .70f : .76f;
+                float width = style == ProjectileStyle.FierySword ? .93f : style == ProjectileStyle.ExplosiveShell ? .70f : .76f;
                 renderer.transform.localScale = Vector3.one * (width / renderer.sprite.bounds.size.x);
-                transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+                FaceDirection(_direction);
             }
 
             if (_style == ProjectileStyle.FrostNova)
@@ -60,6 +72,21 @@ namespace AstralGuardians.Gameplay
                 TriggerAreaEffect(origin, maxRange, true);
                 PoolManager.Instance.Despawn("Projectile", gameObject);
             }
+        }
+
+        internal void LaunchSword(Vector3 origin, BloomEntity target, int damage, float maxRange, HeroController owner)
+        {
+            Launch(ProjectileStyle.FierySword, origin, target.transform.position - origin, 15f, damage, 1, 0f,
+                maxRange, DamageType.Fire, target);
+            _swordOwner = owner;
+        }
+
+        private void FaceDirection(Vector3 direction)
+        {
+            if (direction.sqrMagnitude <= .0001f) return;
+            // The sword texture points up and right before rotation.
+            float artworkAngle = _style == ProjectileStyle.FierySword ? 46f : 0f;
+            transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - artworkAngle);
         }
 
         private void Update()
@@ -84,12 +111,25 @@ namespace AstralGuardians.Gameplay
             }
             else
             {
-                transform.position += _direction * (_speed * Time.deltaTime);
-                if (Vector3.Distance(_origin, transform.position) > _maxRange + 1.5f)
+                bool tracking = _target != null && _target.SpawnVersion == _targetVersion &&
+                    _target.CanBeTargeted(_damageType, _canSeeCamo);
+                if (_style == ProjectileStyle.FierySword && !tracking)
                 {
                     PoolManager.Instance.Despawn("Projectile", gameObject);
                     return;
                 }
+
+                float distance = Mathf.Min(_speed * Time.deltaTime, Mathf.Max(0f, _maxRange + 1.5f - _distanceTravelled));
+                if (tracking)
+                {
+                    Vector3 toTarget = _target.transform.position - previousPosition;
+                    FaceDirection(toTarget);
+                    if (toTarget.sqrMagnitude > .0001f) _direction = toTarget.normalized;
+                    transform.position = Vector3.MoveTowards(previousPosition, _target.transform.position, distance);
+                }
+                else
+                    transform.position += _direction * distance;
+                _distanceTravelled += Vector3.Distance(previousPosition, transform.position);
             }
 
             BattleArt art = BattleArt.Active;
@@ -98,7 +138,24 @@ namespace AstralGuardians.Gameplay
                 art.ProjectileGlint(previousPosition, _damageType);
                 _nextGlint = _elapsed + .035f;
             }
-            CheckCollisions(previousPosition);
+            if (_style == ProjectileStyle.FierySword)
+            {
+                Vector3 hit = _target.transform.position;
+                if ((transform.position - hit).sqrMagnitude <= .23f * .23f)
+                {
+                    art?.FlamingSwordImpact(hit);
+                    _target.TakeDamage(_damage, DamageType.Fire);
+                    if (_swordOwner != null) _swordOwner.GainExperience(_damage * 2.5f);
+                    PoolManager.Instance.Despawn("Projectile", gameObject);
+                    return;
+                }
+            }
+            else
+                CheckCollisions(previousPosition);
+
+            if (gameObject.activeSelf && _style != ProjectileStyle.CurvedBoomerang &&
+                _distanceTravelled >= _maxRange + 1.499f)
+                PoolManager.Instance.Despawn("Projectile", gameObject);
         }
 
         private void CheckCollisions(Vector3 previousPosition)
@@ -110,7 +167,7 @@ namespace AstralGuardians.Gameplay
             float stepSquared = step.sqrMagnitude;
             foreach (var bloom in _buffer)
             {
-                if (bloom == null || !bloom.gameObject.activeInHierarchy) continue;
+                if (bloom == null || !bloom.CanBeTargeted(_damageType, _canSeeCamo)) continue;
                 if (_hitBlooms.Contains(bloom)) continue;
 
                 Vector3 offset = bloom.transform.position - previousPosition;
@@ -119,6 +176,7 @@ namespace AstralGuardians.Gameplay
                 if ((bloom.transform.position - hitPosition).sqrMagnitude <= bloom.HitRadius * bloom.HitRadius)
                 {
                     _hitBlooms.Add(bloom);
+                    if (bloom == _target) _target = null;
 
                     if (_style == ProjectileStyle.ExplosiveShell)
                     {
@@ -146,8 +204,8 @@ namespace AstralGuardians.Gameplay
             _buffer.AddRange(BloomEntity.ActiveBlooms);
             foreach (var bloom in _buffer)
             {
-                if (bloom != null && bloom.gameObject.activeInHierarchy &&
-                    Vector3.Distance(center, bloom.transform.position) <= radius)
+                if (bloom != null && bloom.isActiveAndEnabled && bloom.CanTakeDamage(_damageType) &&
+                    (applySlow ? bloom.DistanceToEdge(center) : Vector3.Distance(center, bloom.transform.position)) <= radius)
                 {
                     if (applySlow) bloom.ApplySlow(0.45f, 1.8f + .25f * (BattleArt.Active?.Profile?.ResearchRank(2) ?? 0));
                     bloom.TakeDamage(_damage, _damageType);

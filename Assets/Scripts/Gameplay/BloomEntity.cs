@@ -108,8 +108,7 @@ namespace AstralGuardians.Gameplay
 
         public void TakeDamage(int dmg, DamageType dmgType)
         {
-            if (currentType == BloomType.Lead && (dmgType == DamageType.Sharp || dmgType == DamageType.Frost))
-                return;
+            if (!CanTakeDamage(dmgType)) return;
 
             currentHp -= dmg;
             GameManager.Instance.AddGold(1);
@@ -143,6 +142,15 @@ namespace AstralGuardians.Gameplay
                 Initialize((BloomType)((int)currentType - 1), DistanceTravelled, isCamo, isRegrow);
             }
         }
+
+        internal bool CanTakeDamage(DamageType type) =>
+            currentType != BloomType.Lead || (type != DamageType.Sharp && type != DamageType.Frost);
+
+        internal float DistanceToEdge(Vector3 center) =>
+            Mathf.Max(0f, Vector3.Distance(center, transform.position) - HitRadius);
+
+        internal bool CanBeTargeted(DamageType type, bool canSeeCamo) =>
+            isActiveAndEnabled && (!isCamo || canSeeCamo) && CanTakeDamage(type);
 
         internal void QueueMinions(BloomType type, int count, bool camo = false, bool regrow = false)
         {

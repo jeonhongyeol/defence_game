@@ -12,6 +12,8 @@ namespace AstralGuardians.Gameplay
 
         private GUIStyle _title;
         private GUIStyle _heading;
+        private GUIStyle _centerHeading;
+        private GUIStyle _victoryDebrief;
         private GUIStyle _body;
         private GUIStyle _center;
 
@@ -408,7 +410,7 @@ namespace AstralGuardians.Gameplay
             float y = Mathf.Max(4f, (hud.Height - 426f) * .5f);
             float elapsed = Time.unscaledTime - _victoryAt;
             bool next = _stageIndex + 1 < Campaign.Stages.Length;
-            var frame = new Rect(x - 195f, y + 208f, 390f, 157f);
+            var frame = new Rect(x - 195f, y + 199f, 390f, 157f);
             if (!_armory.LowEffects)
             {
                 Image(new Rect(x - 345f, y - 14f, 690f, 412f), "Glow",
@@ -457,12 +459,15 @@ namespace AstralGuardians.Gameplay
             Label(bar, _hero.currentLevel >= _hero.maxLevel ? "최대 레벨" :
                 $"경험치 {_hero.currentXp:0} / {_hero.xpToNextLevel:0}", _center, Cream);
 
-            Label(new Rect(x - 242f, y + 365f, 484f, 15f), Campaign.Stages[_stageIndex].Debrief, _center, Cream);
-            float actionY = y + 382f;
-            if (WorldButton(new Rect(x - 253f, actionY + 6f, 67f, 37f), "메인")) OpenStage(-1);
-            if (WorldButton(new Rect(next ? x - 180f : x - 87f, actionY, 174f, 49f), "REPLAY", style: _heading))
+            Label(new Rect(x - 295f, y + 356f, 590f, 31f), Campaign.Stages[_stageIndex].Debrief, _victoryDebrief, Cream);
+            const float homeWidth = 75f, actionWidth = 155f, gap = 8f;
+            float buttonY = y + 388f;
+            float left = x - (homeWidth + (next ? 2f : 1f) * (actionWidth + gap)) * .5f;
+            if (WorldButton(new Rect(left, buttonY + 3f, homeWidth, 36f), "메인")) OpenStage(-1);
+            float replayX = left + homeWidth + gap;
+            if (WorldButton(new Rect(replayX, buttonY, actionWidth, 42f), "REPLAY", style: _centerHeading))
                 OpenStage(_stageIndex);
-            if (next && WorldButton(new Rect(x + 6f, actionY, 174f, 49f), "NEXT", true, style: _heading))
+            if (next && WorldButton(new Rect(replayX + actionWidth + gap, buttonY, actionWidth, 42f), "NEXT", true, style: _centerHeading))
             {
                 _requestedPreparation = _stageIndex + 1;
                 OpenStage(-1);
@@ -473,8 +478,8 @@ namespace AstralGuardians.Gameplay
         {
             PaintedCard(rect, Color.Lerp(tone, new Color(.18f, .13f, .12f), .75f), amount > 0);
             Image(new Rect(rect.x + 7f, rect.y + 5f, 44f, 42f), art, Color.white);
-            Label(new Rect(rect.x + 54f, rect.y + 5f, rect.width - 63f, 17f), title, _center, Cream);
-            Label(new Rect(rect.x + 54f, rect.y + 22f, rect.width - 63f, 25f), $"+{amount:N0}", _heading, tone);
+            Label(new Rect(rect.x + 49f, rect.y + 5f, rect.width - 52f, 17f), title, _center, Cream);
+            Label(new Rect(rect.x + 49f, rect.y + 22f, rect.width - 52f, 25f), $"+{amount:N0}", _centerHeading, tone);
         }
 
         private void DrawVictorySparks(float center, float y, float elapsed)
@@ -647,6 +652,7 @@ namespace AstralGuardians.Gameplay
             {
                 alignment = TextAnchor.MiddleCenter, fontSize = 25
             };
+            _centerHeading = new GUIStyle(_heading) { alignment = TextAnchor.MiddleCenter };
             _body = new GUIStyle(GUI.skin.label)
             {
                 font = _font, fontSize = 14, padding = new RectOffset(0, 0, 0, 0),
@@ -656,6 +662,7 @@ namespace AstralGuardians.Gameplay
             {
                 font = displayFont, alignment = TextAnchor.MiddleCenter, wordWrap = false
             };
+            _victoryDebrief = new GUIStyle(_center) { fontSize = 12, wordWrap = true };
         }
     }
 }

@@ -40,6 +40,7 @@ namespace AstralGuardians.Gameplay
         private float _swordHitAt;
         private BloomEntity _swordTarget;
         private int _swordTargetVersion;
+        private int AttackDamage => baseDamage + currentLevel / 3;
         private readonly List<BloomEntity> _frozenBuffer = new();
 
         private void OnEnable() => ActiveHero = this;
@@ -92,28 +93,29 @@ namespace AstralGuardians.Gameplay
         private void HandleAutoAttack()
         {
             _attackTimer -= Time.deltaTime;
+            bool canSeeCamo = heroId == HeroId.Silvia || heroId == HeroId.Arcana || currentLevel >= 5;
             if (_swordTarget != null)
             {
                 if (Time.time < _swordHitAt) return;
 
                 BloomEntity pending = _swordTarget;
                 _swordTarget = null;
-                if (pending.isActiveAndEnabled && pending.SpawnVersion == _swordTargetVersion)
-                {
-                    BattleArt.Active?.SwordStrike(transform.position, pending.transform.position);
-                    BattleArt.Active?.Sound?.Play(SoundCue.Sword, pending.transform.position.x);
-                    HitTarget(pending, DamageType.Fire);
-                }
-                else
-                {
-                    _attackTimer = 0f;
-                }
+                if (pending.SpawnVersion != _swordTargetVersion || !pending.CanBeTargeted(DamageType.Fire, canSeeCamo))
+                    pending = FindTarget(DamageType.Fire, canSeeCamo);
+                if (pending != null) ReleaseSword(pending);
+                else _attackTimer = 0f;
             }
 
             if (_attackTimer > 0f) return;
 
-            bool canSeeCamo = (heroId == HeroId.Silvia || heroId == HeroId.Arcana || currentLevel >= 5);
-            BloomEntity target = FindTarget(canSeeCamo);
+            DamageType dmgType = heroId switch
+            {
+                HeroId.Leona => DamageType.Fire,
+                HeroId.Silvia => DamageType.Sharp,
+                HeroId.Volt => DamageType.Explosion,
+                _ => DamageType.Magic
+            };
+            BloomEntity target = FindTarget(dmgType, canSeeCamo);
             if (target == null) return;
 
             _attackTimer = baseAttackInterval;
@@ -130,23 +132,37 @@ namespace AstralGuardians.Gameplay
                 return;
             }
 
-            DamageType dmgType = heroId switch
-            {
-                HeroId.Silvia => DamageType.Sharp,
-                HeroId.Volt => DamageType.Explosion,
-                HeroId.Arcana => DamageType.Magic,
-                _ => DamageType.Magic
-            };
-
-            BattleArt.Active?.Attack(target.transform.position, transform.position,
+            BattleArt.Active?.Attack(transform.position, target.transform.position,
                 BattleArt.AttackColor(dmgType), false);
             BattleArt.Active?.Sound?.Play(BattleSound.CueFor(dmgType), transform.position.x);
             HitTarget(target, dmgType);
         }
 
+        private void ReleaseSword(BloomEntity target)
+        {
+            Vector3 targetPosition = target.transform.position;
+            if (TryGetComponent(out ActorMotion motion)) motion.FaceToward(targetPosition);
+            Vector3 direction = (targetPosition - transform.position).normalized;
+            Vector3 origin = Vector3.MoveTowards(transform.position, targetPosition, .45f);
+            BattleArt.Active?.FlamingSwordRelease(origin, direction);
+            BattleArt.Active?.Sound?.Play(SoundCue.Sword, origin.x);
+
+            PoolManager pool = PoolManager.Instance;
+            GameObject shot = pool != null ? pool.Spawn("Projectile", origin, Quaternion.identity) : null;
+            if (shot != null && shot.TryGetComponent(out ProjectileEntity projectile))
+            {
+                projectile.LaunchSword(origin, target, AttackDamage, attackRange, this);
+                return;
+            }
+
+            if (shot != null) pool.Despawn("Projectile", shot);
+            BattleArt.Active?.FlamingSwordImpact(targetPosition);
+            HitTarget(target, DamageType.Fire);
+        }
+
         private void HitTarget(BloomEntity target, DamageType type)
         {
-            int damage = baseDamage + currentLevel / 3;
+            int damage = AttackDamage;
             target.TakeDamage(damage, type);
             GainExperience(damage * 2.5f);
         }
@@ -238,14 +254,14 @@ namespace AstralGuardians.Gameplay
             }
         }
 
-        private BloomEntity FindTarget(bool canSeeCamo)
+        private BloomEntity FindTarget(DamageType type, bool canSeeCamo)
         {
             BloomEntity best = null;
             float maxDist = -1f;
             foreach (var b in BloomEntity.ActiveBlooms)
             {
-                if (b.isCamo && !canSeeCamo) continue;
-                if (Vector3.Distance(transform.position, b.transform.position) <= attackRange && b.DistanceTravelled > maxDist)
+                if (!b.CanBeTargeted(type, canSeeCamo)) continue;
+                if (b.DistanceToEdge(transform.position) <= attackRange && b.DistanceTravelled > maxDist)
                 {
                     maxDist = b.DistanceTravelled;
                     best = b;

@@ -83,27 +83,25 @@ namespace AstralGuardians.Gameplay
                 Emit("Ring", position, tint, .5f, 2.4f, .28f, Vector3.zero, 0f);
         }
 
-        internal void SwordStrike(Vector3 origin, Vector3 target)
+        internal void FlamingSwordRelease(Vector3 origin, Vector3 direction)
         {
-            Vector3 direction = (target - origin).normalized;
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-            Color fire = AttackColor(DamageType.Fire);
-            Emit("SwordArc", origin + direction * .36f, Color.white, 1.26f, 1.68f, .27f,
-                direction * 1.8f, angle);
-            Emit("Glow", target, new Color(1f, .94f, .69f), .74f, 1.18f, .22f, Vector3.zero, 0f);
-            Emit("Ring", target, fire, .36f, .95f, .25f, Vector3.zero, 0f);
-            for (int i = 1; i <= 3; i++)
-            {
-                float progress = i * .25f;
-                Emit("Glow", Vector3.Lerp(origin, target, progress), fire, .24f, .12f, .18f,
-                    direction * (1f + progress), 0f);
-            }
+            Emit("SwordArc", origin, Color.white, .9f, 1.3f, .23f, direction * 1.2f, angle);
+            Emit("Glow", origin, AttackColor(DamageType.Fire), .52f, .85f, .18f, Vector3.zero, 0f);
+        }
+
+        internal void FlamingSwordImpact(Vector3 position)
+        {
+            Emit("Glow", position, new Color(1f, .94f, .69f), .74f, 1.18f, .22f, Vector3.zero, 0f);
+            Emit("Ring", position, AttackColor(DamageType.Fire), .36f, .95f, .25f, Vector3.zero, 0f);
+            Sound?.Play(SoundCue.Impact, position.x);
         }
 
         internal void ProjectileGlint(Vector3 position, DamageType type)
         {
             Color tint = AttackColor(type);
-            Emit("Glow", position, tint, type == DamageType.Explosion ? .38f : .25f, .10f, .17f, Vector3.zero, 0f);
+            float size = type is DamageType.Explosion or DamageType.Fire ? .38f : .25f;
+            Emit("Glow", position, tint, size, .10f, .17f, Vector3.zero, 0f);
         }
 
         internal void FrostNova(Vector3 position, float range)
